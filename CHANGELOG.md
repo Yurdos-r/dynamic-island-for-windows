@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.1.8 - 2026-07-05
+
+### Fixed
+
+- Fixed NetEase Cloud Music synced lyrics not reaching the island when BetterNCM was still loading an older Dynamic Island Bridge plugin package.
+- Added file-bridge diagnostics for ignored BetterNCM snapshots, including invalid JSON and missing or invalid `bridgeToken` payloads.
+- Updated bridge snapshot dedupe so lyrics that arrive after the media metadata still refresh the renderer.
+- Reduced repeated bridge snapshot log spam when HTTP and file bridge transports report the same song.
+
+### Changed
+
+- Added troubleshooting notes for the BetterNCM lyrics bridge.
+- Published `DynamicIslandBridge.plugin` as a release asset alongside the Windows installer and portable build.
+
+### Tests
+
+- Added coverage for ignored file-bridge payload diagnostics and bridge runtime lyrics refresh behavior.
+
 ## 0.1.7 - 2026-06-29
 
 ### Fixed

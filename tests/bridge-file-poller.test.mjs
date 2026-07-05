@@ -2,7 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { createRequire } from "node:module";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 const require = createRequire(import.meta.url);
 const { FILE_RESULT_NAME, FILE_SNAPSHOT_NAME } = require("../src/main/inflink/bridge-contract");
@@ -28,10 +28,15 @@ describe("bridge file poller v2 auth", () => {
     const dir = makeTempDir();
     const token = "b".repeat(64);
     const runtime = createBridgeRuntime();
-    const poller = createBridgeFilePoller({ runtime, bridgeDirs: [dir], bridgeToken: token });
+    const logStartup = vi.fn();
+    const poller = createBridgeFilePoller({ runtime, bridgeDirs: [dir], bridgeToken: token, logStartup });
 
     fs.writeFileSync(path.join(dir, FILE_SNAPSHOT_NAME), JSON.stringify({ title: "Old", active: true }), "utf8");
     expect(poller.readFileSnapshot(5000)).toBeUndefined();
+    expect(logStartup).toHaveBeenCalledWith("inflink-file-bridge-ignored", expect.objectContaining({
+      fileName: FILE_SNAPSHOT_NAME,
+      reason: "invalid-bridge-token"
+    }));
 
     fs.writeFileSync(
       path.join(dir, FILE_SNAPSHOT_NAME),
@@ -42,6 +47,23 @@ describe("bridge file poller v2 auth", () => {
       "utf8"
     );
     expect(poller.readFileSnapshot(5000).title).toBe("New");
+  });
+
+  it("logs invalid file bridge snapshots once per stale payload", () => {
+    const dir = makeTempDir();
+    const token = "d".repeat(64);
+    const runtime = createBridgeRuntime();
+    const logStartup = vi.fn();
+    const poller = createBridgeFilePoller({ runtime, bridgeDirs: [dir], bridgeToken: token, logStartup });
+
+    fs.writeFileSync(path.join(dir, FILE_SNAPSHOT_NAME), "{bad json", "utf8");
+    expect(poller.readFileSnapshot(5000)).toBeUndefined();
+    expect(poller.readFileSnapshot(5000)).toBeUndefined();
+    expect(logStartup).toHaveBeenCalledTimes(1);
+    expect(logStartup).toHaveBeenCalledWith("inflink-file-bridge-ignored", expect.objectContaining({
+      fileName: FILE_SNAPSHOT_NAME,
+      reason: "invalid-json"
+    }));
   });
 
   it("ignores v1 results and resolves v2 results with bridgeToken", async () => {

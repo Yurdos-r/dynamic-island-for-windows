@@ -20,6 +20,10 @@ Dynamic Island for Windows 0.5.0+ protects the local bridge with a per-install t
 
 If you override the shared folder in the desktop app with `DYNAMIC_ISLAND_BRIDGE_DIR`, make sure BetterNCM can read the same folder. Older plugin versions are intentionally rejected by the desktop app.
 
+## Troubleshooting Lyrics
+
+If the island shows NetEase Cloud Music metadata but no lyrics, make sure the plugin loaded by BetterNCM is this folder's latest version. Dynamic Island for Windows 0.5.0+ requires token-protected bridge payloads, so older plugin builds are ignored by the desktop app. After copying this folder into the BetterNCM plugins directory, restart NetEase Cloud Music and check that `window.DynamicIslandBridge.version` is `0.5.0`.
+
 Supported commands:
 
 - `seek`: calls `window.InfLinkApi.seekTo(positionMs)`.

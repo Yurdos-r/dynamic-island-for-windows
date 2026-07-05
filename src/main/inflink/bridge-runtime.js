@@ -8,14 +8,29 @@ function createBridgeRuntime(options = {}) {
     pendingCommand: undefined,
     lastResult: undefined,
     lastSnapshot: undefined,
-    lastSnapshotLogKey: "",
+    lastSnapshotLogKeysByTransport: {},
     lastSnapshotPushKey: "",
     fileResultTimer: undefined,
     nextCommandId: 1
   };
 
+  function createLyricsKey(snapshot) {
+    const lyrics = Array.isArray(snapshot?.lyrics) ? snapshot.lyrics : [];
+    const firstLine = lyrics[0];
+    const lastLine = lyrics[lyrics.length - 1];
+    return [
+      snapshot?.lyricsSource || "",
+      lyrics.length,
+      firstLine?.timeMs ?? "",
+      firstLine?.text ?? "",
+      lastLine?.timeMs ?? "",
+      lastLine?.text ?? ""
+    ].join("|");
+  }
+
   function setLastSnapshot(snapshot, transport) {
     state.lastSnapshot = snapshot;
+    const lyricsKey = createLyricsKey(snapshot);
     const pushKey = [
       snapshot.active,
       snapshot.title,
@@ -25,7 +40,8 @@ function createBridgeRuntime(options = {}) {
       snapshot.durationSeconds,
       snapshot.cover,
       snapshot.ncmId,
-      snapshot.favorited
+      snapshot.favorited,
+      lyricsKey
     ].join("|");
 
     if (transport === "http" && pushKey !== state.lastSnapshotPushKey) {
@@ -37,17 +53,17 @@ function createBridgeRuntime(options = {}) {
     }
 
     const logKey = [
-      transport,
       snapshot.active,
       snapshot.title,
       snapshot.artist,
       snapshot.playing,
       snapshot.durationSeconds,
-      snapshot.bridgeStatus
+      snapshot.bridgeStatus,
+      lyricsKey
     ].join("|");
 
-    if (logKey !== state.lastSnapshotLogKey) {
-      state.lastSnapshotLogKey = logKey;
+    if (logKey !== state.lastSnapshotLogKeysByTransport[transport]) {
+      state.lastSnapshotLogKeysByTransport[transport] = logKey;
       logStartup("inflink-bridge-snapshot", {
         transport,
         active: snapshot.active,
@@ -56,7 +72,9 @@ function createBridgeRuntime(options = {}) {
         playing: snapshot.playing,
         durationSeconds: snapshot.durationSeconds,
         ncmId: snapshot.ncmId || "",
-        bridgeStatus: snapshot.bridgeStatus
+        bridgeStatus: snapshot.bridgeStatus,
+        lyricsCount: Array.isArray(snapshot.lyrics) ? snapshot.lyrics.length : 0,
+        lyricsSource: snapshot.lyricsSource || ""
       });
     }
   }

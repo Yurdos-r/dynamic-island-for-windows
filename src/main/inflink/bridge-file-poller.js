@@ -20,6 +20,7 @@ function createBridgeFilePoller(options = {}) {
   const logStartup = typeof options.logStartup === "function" ? options.logStartup : () => {};
   const bridgeDirs = Array.isArray(options.bridgeDirs) ? options.bridgeDirs : [];
   const bridgeToken = typeof options.bridgeToken === "string" ? options.bridgeToken : "";
+  const ignoredPayloadLogKeys = new Set();
 
   if (!runtime) {
     throw new Error("runtime is required to create bridge file poller.");
@@ -56,7 +57,36 @@ function createBridgeFilePoller(options = {}) {
         ...entry,
         payload: readJsonFile(entry.filePath)
       }))
-      .filter((entry) => entry.payload && payloadHasValidBridgeToken(entry.payload, bridgeToken));
+      .filter((entry) => {
+        if (!entry.payload) {
+          logIgnoredPayload(entry, fileName, "invalid-json");
+          return false;
+        }
+
+        if (!payloadHasValidBridgeToken(entry.payload, bridgeToken)) {
+          logIgnoredPayload(entry, fileName, "invalid-bridge-token");
+          return false;
+        }
+
+        return true;
+      });
+  }
+
+  function logIgnoredPayload(entry, fileName, reason) {
+    const logKey = `${entry.filePath}|${Math.round(entry.stats.mtimeMs)}|${reason}`;
+    if (ignoredPayloadLogKeys.has(logKey)) {
+      return;
+    }
+
+    ignoredPayloadLogKeys.add(logKey);
+    logStartup("inflink-file-bridge-ignored", {
+      fileName,
+      dirPath: entry.dirPath,
+      reason,
+      bridge: typeof entry.payload?.bridge === "string" ? entry.payload.bridge : "",
+      version: entry.payload?.version || "",
+      bridgeVersion: typeof entry.payload?.snapshot?.bridgeVersion === "string" ? entry.payload.snapshot.bridgeVersion : ""
+    });
   }
 
   function readFileSnapshot(maxAgeMs) {
