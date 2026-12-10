@@ -42,6 +42,7 @@ if (process.platform === "win32") {
 configureAppUserDataPath();
 const { logStartup, installGlobalErrorHandlers } = createStartupLogger(getStartupLogPath());
 installGlobalErrorHandlers();
+require("./diagnostics/spawn-counter").startReporting(logStartup);
 
 function getCurrentUiSettings() {
   return {

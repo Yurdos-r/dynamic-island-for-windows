@@ -3,7 +3,12 @@ node_modules/
 
 # Build output
 dist/
+dist-electron/
 release/
+
+# Agent worktrees and local measurement output
+.claude/worktrees/
+perf-results/
 
 # Local backup snapshots
 modularization-backups/

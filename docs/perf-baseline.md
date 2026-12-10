@@ -1,0 +1,67 @@
+# Performance baseline
+
+How to reproduce:
+
+```powershell
+npx electron-builder --win dir
+$env:ISLAND_COUNT_SPAWNS = "1"; & "release\win-unpacked\Dynamic Island for Windows.exe"
+powershell -ExecutionPolicy Bypass -File scripts\measure-usage.ps1 -Label idle -WarmupSeconds 20 -DurationSeconds 150
+# exact spawn totals per minute:
+Select-String spawn-count "$env:APPDATA\Dynamic Island for Windows\island-startup.log"
+```
+
+Private bytes is the better memory figure; working set double-counts shared pages
+(the network service shows 272 MB working set but only 13 MB private).
+
+## 0.1.8 (before refactor) — 2026-12-10
+
+Setup: packaged `win-unpacked` build, Electron 42.4.0 with the GPU path (no `--software-rendering`),
+default settings (top-center layout, classic glass, system monitor on), nothing playing, NetEase not
+installed, high-refresh display (about 165 Hz).
+
+### Process tree, idle, 150 s (`measure-usage.ps1`)
+
+| Process | Distinct PIDs | Avg working set | Avg private | CPU (% of one core) |
+|---|---:|---:|---:|---:|
+| Electron (all types) | 6 | 994 MB | 564 MB | 25.8 % |
+| powershell.exe | 40 | 395 MB | 289 MB | 0.2 %* |
+| conhost.exe | 79 | 42 MB | 7 MB | 0 %* |
+| tasklist.exe | 44 | 7 MB | 1 MB | 0 %* |
+| **Total** | 169 | **1,438 MB** | **862 MB** | **26.0 %** |
+
+\* Short-lived processes exit between samples, so their CPU time is not captured; real CPU is higher.
+
+### Electron processes by type (20 s window)
+
+| Type | Working set | Private | CPU |
+|---|---:|---:|---:|
+| renderer (island, `index.html`) | 339 MB | 280 MB | 9.5 % |
+| GPU process | 162 MB | 146 MB | 9.5 % |
+| main | 128 MB | 58 MB | 2.8 % |
+| renderer (system monitor, `system.html`) | 85 MB | 31 MB | 0 % |
+| utility: network service | 272 MB | 13 MB | 0 % |
+
+### Child process creation (`ISLAND_COUNT_SPAWNS=1`)
+
+| Minute | Total | tasklist.exe | powershell.exe |
+|---|---:|---:|---:|
+| 1 | 217 | 182 | 35 |
+| 2 | 234 | 199 | 35 |
+| 3 | 233 | 200 | 33 |
+
+Each of these also starts a `conhost.exe`, so roughly 450 process creations per minute.
+Sources: `netease/process-webcmd.js` `isRunning()` on every media poll, and the 1 s privacy poll in `privacy.js`.
+
+### Island renderer while idle (Chrome DevTools Protocol, 15 s)
+
+- 1,292 layouts and 1,305 style recalcs in 15 s (about 86 layouts/s); main thread 4.9 % busy.
+- 1,795 DOM attribute mutations in 5 s, 1,380 of them on `span.system-tile`
+  (`data-level`/`data-active`/`data-warn`/`data-alert`).
+- A `width` CSS transition on `.system-meter-bar span` (520 ms, `system.css`) restarts every second.
+- Cause: in the top-center layout the system snapshot (1 Hz) goes to the island page. Every snapshot from the
+  main process calls `queueSync()`, which re-syncs the **whole** view (`view-sync.ts`) even though the system
+  card is not visible. The `width` transition lays out every frame (0.52 s × 165 Hz ≈ 86 layouts/s), and the GPU
+  process repaints for it.
+- The system monitor page (`system.html`) is idle: 0 layouts.
+
+Not measured yet: a "media playing" scenario.
