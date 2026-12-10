@@ -206,7 +206,7 @@ function createWindowCreationController(options = {}) {
       createWindow();
     }
 
-    if (!state.systemWindow || state.systemWindow.isDestroyed()) {
+    if ((!state.systemWindow || state.systemWindow.isDestroyed()) && systemWindowShouldShow()) {
       createSystemWindow();
     }
 

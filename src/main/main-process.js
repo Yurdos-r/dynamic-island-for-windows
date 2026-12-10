@@ -118,7 +118,9 @@ function showExistingWindow() {
 
 function createWindows() {
   windowManager?.createWindow();
-  windowManager?.createSystemWindow();
+  // Only in the classic layout with the system monitor on; the policy creates
+  // or closes it when those settings change.
+  windowManager?.ensureSystemWindow();
 }
 
 const hasSingleInstanceLock = app.requestSingleInstanceLock();

@@ -102,6 +102,23 @@ function createWindowControllerComposer(options = {}) {
     return getCreationController().createSystemWindow();
   }
 
+  // Creates the system window only when the current layout/settings show it.
+  function ensureSystemWindow() {
+    return visibilityLayout.systemWindowShouldShow() ? createSystemWindow() : undefined;
+  }
+
+  function closeSystemWindow() {
+    if (!state.systemWindow || state.systemWindow.isDestroyed()) {
+      return;
+    }
+
+    logStartup("close-system-window", { layout: state.layout, systemMonitorEnabled: state.systemMonitorEnabled });
+    interaction.stopSystemHoverDetection();
+    state.systemRendererReady = false;
+    // The window's "closed" handler clears state.systemWindow.
+    state.systemWindow.close();
+  }
+
   function showExistingWindow() {
     return getCreationController().showExistingWindow();
   }
@@ -118,7 +135,9 @@ function createWindowControllerComposer(options = {}) {
     raiseWindowForPointer: (force) => interaction.raiseWindowForPointer(force),
     raiseSystemWindowForPointer: (force) => interaction.raiseSystemWindowForPointer(force),
     restoreSystemWindowHitState: () => interaction.restoreSystemWindowHitState(),
-    sendAvoidScale: geometry.sendAvoidScale
+    sendAvoidScale: geometry.sendAvoidScale,
+    createSystemWindow,
+    closeSystemWindow
   });
 
   interaction = createWindowInteractionDelegate({
@@ -253,6 +272,7 @@ function createWindowControllerComposer(options = {}) {
     createSystemWindow,
     createWindow,
     dispose,
+    ensureSystemWindow,
     getCurrentMode: () => state.currentMode,
     getMainWindow: () => state.mainWindow,
     getUiSettings: visibilityLayout.getUiSettings,

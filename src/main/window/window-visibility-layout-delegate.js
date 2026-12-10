@@ -86,6 +86,8 @@ function createWindowVisibilityLayoutDelegate(options = {}) {
     hideMainWindow: fadeOutAndHide,
     showSystemWindow,
     hideSystemWindow,
+    createSystemWindow: () => options.createSystemWindow?.(),
+    closeSystemWindow: () => options.closeSystemWindow?.(),
     sendAvoidScale,
     syncSystemMonitorRunning
   });

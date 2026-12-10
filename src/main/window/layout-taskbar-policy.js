@@ -21,6 +21,8 @@ function createLayoutTaskbarPolicy(options = {}) {
   const hideMainWindow = options.hideMainWindow || (() => {});
   const showSystemWindow = options.showSystemWindow || (() => {});
   const hideSystemWindow = options.hideSystemWindow || (() => {});
+  const createSystemWindow = options.createSystemWindow || (() => {});
+  const closeSystemWindow = options.closeSystemWindow || (() => {});
   const sendAvoidScale = options.sendAvoidScale || (() => {});
   const syncSystemMonitorRunning = options.syncSystemMonitorRunning || (() => {});
 
@@ -49,15 +51,24 @@ function createLayoutTaskbarPolicy(options = {}) {
     }
   }
 
+  // The system window only exists while it can be shown (classic layout with
+  // the monitor on); otherwise it would be an idle renderer process. A hidden
+  // taskbar (fullscreen app) only parks it, since that is temporary.
   function applyLayoutToWindows() {
     repositionMainWindow();
 
-    const systemWindow = getSystemWindow();
-    if (!systemWindow || systemWindow.isDestroyed()) {
+    if (!systemWindowShouldShow()) {
+      closeSystemWindow();
       return;
     }
 
-    if (systemWindowShouldShow() && getTaskbarVisible()) {
+    const systemWindow = getSystemWindow();
+    if (!systemWindow || systemWindow.isDestroyed()) {
+      createSystemWindow();
+      return;
+    }
+
+    if (getTaskbarVisible()) {
       showSystemWindow();
     } else {
       hideSystemWindow();

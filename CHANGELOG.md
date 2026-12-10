@@ -11,6 +11,10 @@
   500 ms while the island is idle and the pointer is far away, and switches to 32 ms when the pointer comes within
   120 px, the renderer reports pointer activity, or the mode changes. Idle main-process CPU dropped from about
   3–4 % to 1 %.
+- The system monitor window only exists in the classic layout with the system monitor on. In the default top-center
+  layout, or with the monitor off, its renderer process is no longer kept alive off-screen; it is created and
+  closed as those settings change.
+- The renderer's 250 ms progress ticker only runs while media is playing.
 - The NetEase "is it running" check is cached for 5 s instead of starting `tasklist.exe` on every media poll
   (about 200 processes per minute).
 - The NetEase bridge long-polls for commands and pushes snapshots only on change or as a 3 s heartbeat. With the
