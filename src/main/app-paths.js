@@ -2,7 +2,13 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { app } = require("electron");
 
-const DEV_USER_DATA_PATH = path.resolve(__dirname, "../../.tmp/dynamic-island-user-data");
+// Paths are resolved from app.getAppPath() rather than __dirname: the main
+// process is bundled into dist-electron/, so __dirname no longer points into
+// src/main. getAppPath() is the project root in development and
+// resources/app.asar when packaged.
+function getAppRootPath() {
+  return app.getAppPath();
+}
 
 function ensureDirectory(dirPath) {
   try {
@@ -14,7 +20,7 @@ function ensureDirectory(dirPath) {
 
 function configureAppUserDataPath() {
   if (!app.isPackaged) {
-    app.setPath("userData", DEV_USER_DATA_PATH);
+    app.setPath("userData", path.join(getAppRootPath(), ".tmp", "dynamic-island-user-data"));
   }
 
   const userDataPath = app.getPath("userData");
@@ -41,16 +47,17 @@ function getNativeHelperPath(fileName) {
     return path.join(process.resourcesPath, "app.asar.unpacked", "src", "main", fileName);
   }
 
-  return path.join(__dirname, fileName);
+  return path.join(getAppRootPath(), "src", "main", fileName);
 }
 
 function getAppAssetPath(fileName) {
-  return path.resolve(__dirname, "../../assets", fileName);
+  return path.join(getAppRootPath(), "assets", fileName);
 }
 
 module.exports = {
   configureAppUserDataPath,
   getAppAssetPath,
+  getAppRootPath,
   getNativeHelperPath,
   getRuntimeDataPath,
   getStartupLogPath,

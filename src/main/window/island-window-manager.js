@@ -13,7 +13,8 @@ function createIslandWindowManager(options = {}) {
   const writeUiSettings = options.writeUiSettings || (() => {});
   const validLayouts = options.validLayouts || new Set(["classic", "top-center"]);
   const opaqueWindow = Boolean(options.opaqueWindow);
-  const preloadPath = options.preloadPath || path.join(__dirname, "../preload.js");
+  // main and preload are bundled side by side into dist-electron/.
+  const preloadPath = options.preloadPath || path.join(__dirname, "preload.js");
   const initialUiSettings = options.initialUiSettings || {};
   const onSystemMonitorRunningChange =
     typeof options.onSystemMonitorRunningChange === "function" ? options.onSystemMonitorRunningChange : () => {};

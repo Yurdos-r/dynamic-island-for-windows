@@ -1,4 +1,3 @@
-const path = require("node:path");
 const { app } = require("electron");
 
 function getStartupExecutablePath() {
@@ -10,7 +9,7 @@ function getStartupArguments() {
     return [];
   }
 
-  return [path.resolve(__dirname, "../.."), "--software-rendering"];
+  return [app.getAppPath(), "--software-rendering"];
 }
 
 function getStartupLoginItemOptions() {

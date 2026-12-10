@@ -3,7 +3,7 @@ const path = require("node:path");
 function loadRendererEntry(windowToLoad, htmlFile, label, options = {}) {
   const logStartup = typeof options.logStartup === "function" ? options.logStartup : () => {};
   const getDevServerUrl = typeof options.getDevServerUrl === "function" ? options.getDevServerUrl : () => "";
-  const distDir = options.distDir || path.resolve(__dirname, "../../../dist");
+  const distDir = options.distDir || path.join(require("../app-paths").getAppRootPath(), "dist");
   const devServerUrl = getDevServerUrl();
 
   if (devServerUrl) {
