@@ -1,4 +1,4 @@
-import { createElement } from "../dom";
+import { createElement, setHidden } from "../dom";
 import {
   getPrivacyDetailTextForState,
   getPrivacyKindsForState,
@@ -29,18 +29,29 @@ export function syncPrivacyStrip(context: ViewSyncContext) {
     return;
   }
 
-  privacyStrip.replaceChildren();
-
   if (!context.privacyState.active) {
-    privacyStrip.hidden = true;
     context.privacyExpanded = false;
+    if (privacyStrip.dataset.renderKey !== "inactive") {
+      privacyStrip.dataset.renderKey = "inactive";
+      privacyStrip.replaceChildren();
+    }
+    setHidden(privacyStrip, true);
     return;
   }
 
-  privacyStrip.hidden = false;
+  setHidden(privacyStrip, false);
   const activeKinds = getPrivacyKindsForState(context.privacyState);
   const summaryText = getPrivacySummaryTextForState(context.privacyState);
   const detailText = getPrivacyDetailTextForState(context.privacyState);
+
+  // Rebuild only when what the strip shows changes; privacy snapshots and
+  // unrelated syncs arrive several times per second.
+  const renderKey = [activeKinds.join(","), summaryText, detailText, context.privacyExpanded ? "expanded" : "collapsed"].join("|");
+  if (privacyStrip.dataset.renderKey === renderKey) {
+    return;
+  }
+  privacyStrip.dataset.renderKey = renderKey;
+  privacyStrip.replaceChildren();
 
   const indicatorRow = createElement("span", {
     className: "privacy-indicator-row",

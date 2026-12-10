@@ -1,4 +1,4 @@
-import { createElement } from "../dom";
+import { createElement, setDataset, setHidden, setTextContent } from "../dom";
 import { createClipboardRow } from "../views/clipboard-view";
 import type { ViewSyncContext } from "./view-sync-context";
 
@@ -29,9 +29,9 @@ export function syncClipboardSurface(context: ViewSyncContext) {
     return;
   }
 
-  promptText.textContent = context.getClipboardPreviewText();
-  promptLayer.hidden = !context.clipboardPromptVisible || context.mode !== "clipboard-prompt";
-  clipboardLayer.hidden = context.mode !== "clipboard" && context.app.dataset.returningFromClipboard !== "true";
+  setTextContent(promptText, context.getClipboardPreviewText());
+  setHidden(promptLayer, !context.clipboardPromptVisible || context.mode !== "clipboard-prompt");
+  setHidden(clipboardLayer, context.mode !== "clipboard" && context.app.dataset.returningFromClipboard !== "true");
   const pendingItem = context.getPendingClipboardItem();
   const acceptedItem = context.getAcceptedClipboardItem();
   const acceptedReady = Boolean(acceptedItem && !context.clipboardAccepting);
@@ -40,25 +40,33 @@ export function syncClipboardSurface(context: ViewSyncContext) {
     ? context.clipboardSnapshot.items.filter((item) => item.id !== acceptedItem.id && item.text !== acceptedItem.text)
     : context.clipboardSnapshot.items;
   const shouldMoveListWithContractingPanel = context.clipboardAccepting && visibleClipboardItems.length > 0;
-  clipboardConfirmPanel.hidden = !showClipboardConfirmPanel;
-  clipboardConfirmPreview.textContent = pendingItem?.preview || acceptedItem?.preview || context.clipboardAcceptPreview || "";
-  clipboardConfirmTime.textContent = acceptedItem || pendingItem ? context.formatClipboardTime((acceptedItem || pendingItem)?.copiedAt || Date.now()) : "";
-  clipboardConfirmPanel.dataset.accepting = context.clipboardAccepting || acceptedReady ? "true" : "false";
-  clipboardConfirmPanel.dataset.contracting = context.clipboardAccepting ? "true" : "false";
-  clipboardConfirmPanel.dataset.ready = acceptedReady ? "true" : "false";
+  setHidden(clipboardConfirmPanel, !showClipboardConfirmPanel);
+  setTextContent(clipboardConfirmPreview, pendingItem?.preview || acceptedItem?.preview || context.clipboardAcceptPreview || "");
+  setTextContent(
+    clipboardConfirmTime,
+    acceptedItem || pendingItem ? context.formatClipboardTime((acceptedItem || pendingItem)?.copiedAt || Date.now()) : ""
+  );
+  setDataset(clipboardConfirmPanel, {
+    accepting: context.clipboardAccepting || acceptedReady ? "true" : "false",
+    contracting: context.clipboardAccepting ? "true" : "false",
+    ready: acceptedReady ? "true" : "false"
+  });
   if (acceptedReady) {
-    clipboardConfirmPanel.dataset.action = "clipboard-copy";
-    clipboardConfirmPanel.dataset.clipboardId = acceptedItem?.id || "";
+    setDataset(clipboardConfirmPanel, { action: "clipboard-copy", clipboardId: acceptedItem?.id || "" });
   } else {
     delete clipboardConfirmPanel.dataset.action;
     delete clipboardConfirmPanel.dataset.clipboardId;
   }
-  clipboardList.dataset.accepting = context.clipboardAccepting && !shouldMoveListWithContractingPanel ? "true" : "false";
-  clipboardList.dataset.contractingBelow = shouldMoveListWithContractingPanel ? "true" : "false";
-  clipboardList.hidden =
+  setDataset(clipboardList, {
+    accepting: context.clipboardAccepting && !shouldMoveListWithContractingPanel ? "true" : "false",
+    contractingBelow: shouldMoveListWithContractingPanel ? "true" : "false"
+  });
+  setHidden(
+    clipboardList,
     (context.clipboardAccepting && !shouldMoveListWithContractingPanel) ||
-    (Boolean(pendingItem) && context.mode === "clipboard" && !acceptedReady && !shouldMoveListWithContractingPanel);
-  clipboardClearButton.hidden = (Boolean(pendingItem) && context.mode === "clipboard") || context.clipboardAccepting;
+      (Boolean(pendingItem) && context.mode === "clipboard" && !acceptedReady && !shouldMoveListWithContractingPanel)
+  );
+  setHidden(clipboardClearButton, (Boolean(pendingItem) && context.mode === "clipboard") || context.clipboardAccepting);
 
   const clipboardListNextKey = [
     acceptedItem ? "with-accepted-row" : "normal",
@@ -86,6 +94,6 @@ export function syncClipboardSurface(context: ViewSyncContext) {
   }
 
   const deleteItem = context.getClipboardItemById(context.clipboardDeleteDialogItemId);
-  deleteDialog.hidden = !deleteItem || context.mode !== "clipboard";
-  deletePreview.textContent = deleteItem?.preview || "";
+  setHidden(deleteDialog, !deleteItem || context.mode !== "clipboard");
+  setTextContent(deletePreview, deleteItem?.preview || "");
 }

@@ -22,7 +22,7 @@ export function syncRendererView(context: ViewSyncContext) {
   syncClipboardSurface(context);
   syncKeyboardLockHint(context);
   syncSettingsSurface(context);
-  syncSystemView(context.app, context.systemSnapshot);
+  syncSystemView(context.app, context.systemSnapshot, { card: context.mode === "system" });
   syncCardPager(context, cardModes, cardIndex);
 }
 

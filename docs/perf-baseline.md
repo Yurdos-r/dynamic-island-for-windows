@@ -65,3 +65,31 @@ Sources: `netease/process-webcmd.js` `isRunning()` on every media poll, and the 
 - The system monitor page (`system.html`) is idle: 0 layouts.
 
 Not measured yet: a "media playing" scenario.
+
+## After the renderer idle fix — 2026-12-10
+
+Changes: sync code writes the DOM only when a value changed (`app/dom.ts` helpers); the system card's
+fields are skipped while the card is hidden; disk rows, card-pager dots, and the privacy strip rebuild only
+when their content changes; lyric centering only re-runs when the active line changes; the capsule tiles
+no longer transition (`system.css`).
+
+The tile transitions were the biggest cost. A controlled test on the same running instance:
+
+| Condition | Renderer CPU | GPU process CPU |
+|---|---:|---:|
+| System monitor on, tile transitions on | 6.7 % | 10.6 % |
+| System monitor off | 0 % | 0.3 % |
+| System monitor on, tile transitions off | 0.5 % | 0.3 % |
+
+Island renderer, CDP, 15 s idle: layouts 1,292 → 15; attribute mutations 1,795 → 15 per 5 s; main thread
+busy 4.9 % → 1.4 %; no running transitions.
+
+Process tree, idle, 150 s (same setup as the baseline):
+
+| Process | Avg private | CPU (% of one core) |
+|---|---:|---:|
+| Electron (all types) | 564 → **279 MB** | 25.8 → **6.9 %** |
+| powershell.exe | 289 → 265 MB | — |
+| **Total** | 862 → **551 MB** | 26.0 → **7.0 %** |
+
+Spawns are unchanged (about 233/min); the sidecar (Phases 2–3) removes them.
