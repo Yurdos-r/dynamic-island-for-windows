@@ -7,8 +7,15 @@
   const FILE_SNAPSHOT_PATH = `${FILE_BRIDGE_DIR}/snapshot.json`;
   const FILE_COMMAND_PATH = `${FILE_BRIDGE_DIR}/command.json`;
   const FILE_RESULT_PATH = `${FILE_BRIDGE_DIR}/result.json`;
+  // Used only when the app cannot long-poll (file bridge, or an app before 0.1.9).
   const COMMAND_POLL_INTERVAL_MS = 220;
-  const SNAPSHOT_INTERVAL_MS = 900;
+  // The app holds /command open until a command arrives or this much time passes.
+  const COMMAND_LONG_POLL_MS = 25000;
+  const SNAPSHOT_INTERVAL_MS = 1000;
+  // Unchanged snapshots are re-sent at this rate; the island extrapolates progress in between.
+  const SNAPSHOT_HEARTBEAT_MS = 3000;
+  // A position this far from the extrapolated one is a seek and is sent at once.
+  const SNAPSHOT_SEEK_JUMP_MS = 1500;
   const IDLE_INTERVAL_MS = 1000;
   const COMMAND_MAX_AGE_MS = 5000;
   const FILE_IO_TIMEOUT_MS = 350;
@@ -22,6 +29,8 @@
   let stopped = false;
   let lastSnapshotJson = "";
   let lastSnapshotAt = 0;
+  let lastSnapshotPositionMs = 0;
+  let lastSnapshotPlaying = false;
   let bootstrapped = false;
   let fileIoSuspendedUntil = 0;
   let bridgeToken = "";
@@ -37,7 +46,7 @@
   let lyricsFetchSongId = "";
 
   window.DynamicIslandBridge = {
-    version: "0.5.0",
+    version: "0.6.0",
     status: "starting",
     lastCommandId: "",
     lastError: ""
@@ -984,25 +993,36 @@
     return response.json();
   }
 
+  // Sends a snapshot when something the island shows changed (track, play state,
+  // lyrics, favorite), when the position jumped (seek), or as a heartbeat.
+  // Steady playback progress is not sent: the island extrapolates it.
   async function postSnapshot(force) {
     await refreshBridgeToken(false);
     const snapshot = await createSnapshot();
-    const snapshotJson = JSON.stringify(snapshot);
     const now = Date.now();
+    const positionMs = Number(snapshot.positionMs) || 0;
+    const contentJson = JSON.stringify({ ...snapshot, positionMs: 0 });
+    const expectedPositionMs = lastSnapshotPositionMs + (lastSnapshotPlaying ? now - lastSnapshotAt : 0);
+    const positionJumped = Math.abs(positionMs - expectedPositionMs) > SNAPSHOT_SEEK_JUMP_MS;
+    const heartbeatDue = now - lastSnapshotAt >= SNAPSHOT_HEARTBEAT_MS;
 
-    if (!force && snapshotJson === lastSnapshotJson && now - lastSnapshotAt < SNAPSHOT_INTERVAL_MS) {
+    if (!force && contentJson === lastSnapshotJson && !positionJumped && !heartbeatDue) {
       return;
     }
 
-    lastSnapshotJson = snapshotJson;
+    lastSnapshotJson = contentJson;
     lastSnapshotAt = now;
+    lastSnapshotPositionMs = positionMs;
+    lastSnapshotPlaying = snapshot.playing === true;
 
     try {
       await postJson("/snapshot", { snapshot });
+      return;
     } catch (error) {
       setStatus("file-bridge", error && error.message ? error.message : String(error));
     }
 
+    // HTTP is unreachable: fall back to the file bridge.
     void writeJsonFile(FILE_SNAPSHOT_PATH, {
       bridge: "dynamic-island-inflink",
       version: FILE_BRIDGE_VERSION,
@@ -1021,21 +1041,20 @@
       ...(details && typeof details === "object" ? details : {})
     };
 
-    const fileResult = writeJsonFile(FILE_RESULT_PATH, {
+    try {
+      await postJson("/result", result);
+      return;
+    } catch {
+      // HTTP is unreachable: fall back to the file bridge.
+    }
+
+    await writeJsonFile(FILE_RESULT_PATH, {
       ...result,
       bridge: "dynamic-island-inflink",
       version: FILE_BRIDGE_VERSION,
       bridgeToken,
       updatedAt: Date.now()
     });
-
-    try {
-      await postJson("/result", result);
-    } catch {
-      // The file bridge already persisted the command result.
-    }
-
-    await fileResult;
   }
 
   async function callFirstAvailableMethod(api, methodNames, argumentSets) {
@@ -1242,9 +1261,11 @@
     }
   }
 
+  // Returns { longPoll } so the loop knows whether it may ask again at once.
   async function pollCommandOnce() {
     try {
-      const response = await fetch(`${BRIDGE_BASE_URL}/command?lastId=${encodeURIComponent(lastCommandId)}`, {
+      const query = `lastId=${encodeURIComponent(lastCommandId)}&waitMs=${COMMAND_LONG_POLL_MS}`;
+      const response = await fetch(`${BRIDGE_BASE_URL}/command?${query}`, {
         cache: "no-store",
         headers: await getBridgeHeaders(false)
       });
@@ -1256,8 +1277,9 @@
       const payload = await response.json();
       if (payload.command) {
         await handleCommand(payload.command);
-        return;
       }
+      // HTTP works, so the file bridge has nothing newer to offer.
+      return { longPoll: payload.longPoll === true };
     } catch (error) {
       if (!getFsApi()) {
         throw error;
@@ -1268,6 +1290,7 @@
     if (filePayload?.command && filePayload.command.id !== lastCommandId) {
       await handleCommand(filePayload.command);
     }
+    return { longPoll: false };
   }
 
   function attachInfLinkListeners() {
@@ -1276,21 +1299,23 @@
       return false;
     }
 
-    const update = () => {
-      void postSnapshot(true).catch((error) => {
+    const post = (force) =>
+      void postSnapshot(force).catch((error) => {
         setStatus("snapshot-error", error && error.message ? error.message : String(error));
       });
-    };
+    const update = () => post(true);
+    // Timeline ticks only matter when they reveal a seek; postSnapshot decides.
+    const timelineUpdate = () => post(false);
 
     api.addEventListener("songChange", update);
     api.addEventListener("playStateChange", update);
-    api.addEventListener("timelineUpdate", update);
+    api.addEventListener("timelineUpdate", timelineUpdate);
 
     window.addEventListener("beforeunload", () => {
       try {
         api.removeEventListener("songChange", update);
         api.removeEventListener("playStateChange", update);
-        api.removeEventListener("timelineUpdate", update);
+        api.removeEventListener("timelineUpdate", timelineUpdate);
       } catch {
         // Best effort cleanup.
       }
@@ -1302,9 +1327,13 @@
   async function commandLoop() {
     while (!stopped) {
       try {
-        await pollCommandOnce();
+        const { longPoll } = await pollCommandOnce();
         setStatus(getInfLinkApi() ? "connected" : "waiting-for-inflink");
-        await sleep(COMMAND_POLL_INTERVAL_MS);
+        // A long-poll answer already waited server-side; anything else would
+        // busy-loop without this pause.
+        if (!longPoll) {
+          await sleep(COMMAND_POLL_INTERVAL_MS);
+        }
       } catch (error) {
         setStatus("waiting-for-dynamic-island", error && error.message ? error.message : String(error));
         await sleep(IDLE_INTERVAL_MS);

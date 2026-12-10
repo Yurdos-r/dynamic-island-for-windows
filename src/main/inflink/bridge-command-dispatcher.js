@@ -37,7 +37,7 @@ function createBridgeCommandDispatcher(options = {}) {
     const id = runtime.allocateCommandId();
 
     return new Promise((resolve) => {
-      bridgeState.pendingCommand = {
+      runtime.setPendingCommand({
         id,
         type,
         positionSeconds: normalizeSeconds(payload.positionSeconds),
@@ -64,7 +64,7 @@ function createBridgeCommandDispatcher(options = {}) {
             error: "InfLink bridge did not acknowledge the command."
           });
         }, COMMAND_TIMEOUT_MS)
-      };
+      });
 
       logStartup("inflink-bridge-command", {
         id,

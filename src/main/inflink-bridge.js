@@ -10,9 +10,10 @@ const {
 const { createBridgeCommandDispatcher } = require("./inflink/bridge-command-dispatcher");
 const { createBridgeFilePoller } = require("./inflink/bridge-file-poller");
 const { createBridgeHttpRouter } = require("./inflink/bridge-http-router");
-const { resolveFileBridgeDirs } = require("./inflink/bridge-paths");
+const { resolveBetterNcmBridgeDir, resolveFileBridgeDirs } = require("./inflink/bridge-paths");
 const { createBridgeRuntime } = require("./inflink/bridge-runtime");
 const { createBridgeTokenStore } = require("./inflink/bridge-token");
+const { restrictDirectoryToCurrentUser } = require("./inflink/file-bridge");
 
 function createInflinkBridge(options = {}) {
   const logStartup = typeof options.logStartup === "function" ? options.logStartup : () => {};
@@ -20,6 +21,11 @@ function createInflinkBridge(options = {}) {
   const host = options.host || BRIDGE_HOST;
   const port = Number.isFinite(options.port) ? options.port : BRIDGE_PORT;
   const bridgeDirs = resolveFileBridgeDirs(options);
+  // Only the shared BetterNCM directory needs its permissions tightened; the
+  // primary directory lives in the per-user app data folder.
+  const restrictedDirs = Array.isArray(options.fileBridgeDirs) ? [] : [resolveBetterNcmBridgeDir(options)].filter(Boolean);
+  const restrictDirectory = options.restrictDirectory || restrictDirectoryToCurrentUser;
+  let dirsPrepared;
   const tokenStore = options.bridgeToken
     ? {
         token: options.bridgeToken,
@@ -42,7 +48,11 @@ function createInflinkBridge(options = {}) {
   const commandDispatcher = createBridgeCommandDispatcher({
     runtime,
     startBridge: start,
-    writeCommand: filePoller.writeCommand,
+    writeCommand: (command) => {
+      filePoller.writeCommand(command);
+      // Poll for the file-bridge result only while a command is pending.
+      filePoller.startResultPolling();
+    },
     logStartup
   });
   const httpRouter = createBridgeHttpRouter({
@@ -59,6 +69,16 @@ function createInflinkBridge(options = {}) {
   }
 
   function getSnapshot(maxAgeMs = SNAPSHOT_MAX_AGE_MS) {
+    // Called on every media poll. While the plugin is reachable over HTTP its
+    // pushed snapshot is current, so skip reading and parsing snapshot.json
+    // (which carries the lyrics) from disk.
+    if (bridgeState.lastSnapshot && Date.now() - bridgeState.lastHttpSnapshotAt <= maxAgeMs) {
+      return {
+        ...bridgeState.lastSnapshot,
+        updatedAt: Date.now()
+      };
+    }
+
     const fileSnapshot = readFileSnapshot(maxAgeMs);
     if (fileSnapshot) {
       return {
@@ -85,11 +105,31 @@ function createInflinkBridge(options = {}) {
     httpRouter.handleRequest(request, response);
   }
 
-  function start() {
-    tokenStore.writeTokenFiles();
-    filePoller.ensureBridgeDir();
-    filePoller.startResultPolling();
+  // Once per run: create the bridge directories and lock down the shared
+  // BetterNCM one before the token is written into it.
+  function prepareBridgeDirs() {
+    if (!dirsPrepared) {
+      filePoller.ensureBridgeDir();
+      dirsPrepared = Promise.all(
+        restrictedDirs.map(async (dirPath) => {
+          const result = await restrictDirectory(dirPath);
+          if (!result.ok && !result.skipped) {
+            logStartup("inflink-bridge-acl-error", { dirPath, error: result.error });
+          }
+        })
+      );
+    }
+    return dirsPrepared;
+  }
 
+  async function start() {
+    await prepareBridgeDirs();
+    // Rewritten on every start so a deleted token file heals itself.
+    tokenStore.writeTokenFiles();
+    return startServer();
+  }
+
+  function startServer() {
     if (bridgeState.server) {
       return Promise.resolve(true);
     }
@@ -143,6 +183,8 @@ function createInflinkBridge(options = {}) {
     }
 
     bridgeState.server.close();
+    // Long-polling plugin requests would otherwise keep the server open.
+    bridgeState.server.closeAllConnections?.();
     bridgeState.server = undefined;
   }
 

@@ -8,6 +8,7 @@ function createBridgeRuntime(options = {}) {
     pendingCommand: undefined,
     lastResult: undefined,
     lastSnapshot: undefined,
+    lastHttpSnapshotAt: 0,
     lastSnapshotLogKeysByTransport: {},
     lastSnapshotPushKey: "",
     fileResultTimer: undefined,
@@ -30,6 +31,9 @@ function createBridgeRuntime(options = {}) {
 
   function setLastSnapshot(snapshot, transport) {
     state.lastSnapshot = snapshot;
+    if (transport === "http") {
+      state.lastHttpSnapshotAt = Date.now();
+    }
     const lyricsKey = createLyricsKey(snapshot);
     const pushKey = [
       snapshot.active,
@@ -94,11 +98,31 @@ function createBridgeRuntime(options = {}) {
     return `${Date.now()}-${state.nextCommandId++}`;
   }
 
+  const pendingCommandListeners = new Set();
+
+  // Long-polling /command requests wait on this instead of the plugin asking
+  // every 220 ms.
+  function setPendingCommand(command) {
+    state.pendingCommand = command;
+    for (const listener of [...pendingCommandListeners]) {
+      listener(command);
+    }
+  }
+
+  function onPendingCommand(listener) {
+    pendingCommandListeners.add(listener);
+    return () => {
+      pendingCommandListeners.delete(listener);
+    };
+  }
+
   return {
     state,
     allocateCommandId,
     clearPendingCommand,
-    setLastSnapshot
+    onPendingCommand,
+    setLastSnapshot,
+    setPendingCommand
   };
 }
 

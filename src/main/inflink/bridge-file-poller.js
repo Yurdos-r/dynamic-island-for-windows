@@ -103,7 +103,10 @@ function createBridgeFilePoller(options = {}) {
   }
 
   function pollFileResult() {
+    // The command was answered (here or over HTTP) or timed out: stop polling
+    // until the next command restarts it.
     if (!bridgeState.pendingCommand) {
+      stopResultPolling();
       return;
     }
 

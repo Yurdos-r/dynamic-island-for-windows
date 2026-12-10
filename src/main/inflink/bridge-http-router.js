@@ -3,6 +3,8 @@ const { createPublicCommand, normalizeBridgeSnapshot, normalizeFavoriteState } =
 const { readJsonBody, sendJson, setCorsHeaders } = require("./http-utils");
 const { hasValidRequestBridgeToken } = require("./bridge-token");
 
+const MAX_LONG_POLL_MS = 30000;
+
 function getErrorMessage(error) {
   return error instanceof Error ? error.message : String(error);
 }
@@ -28,14 +30,50 @@ function createBridgeHttpRouter(options = {}) {
     });
   }
 
+  // GET /command?lastId=…[&waitMs=…]. Without waitMs it answers at once (what
+  // plugins before 0.6.0 expect). With waitMs it holds the request until a new
+  // command arrives or the wait ends, so an idle plugin makes ~2 requests a
+  // minute instead of ~270. `longPoll: true` tells the plugin it can re-ask
+  // immediately.
   function handleCommandRequest(_request, response, url) {
     const lastId = url.searchParams.get("lastId") || "";
-    const command = bridgeState.pendingCommand && bridgeState.pendingCommand.id !== lastId ? createPublicCommand(bridgeState.pendingCommand) : null;
-    sendJson(response, 200, {
-      ok: true,
-      bridge: "dynamic-island-inflink",
-      command
+    const waitMs = Math.min(MAX_LONG_POLL_MS, Math.max(0, Math.round(Number(url.searchParams.get("waitMs")) || 0)));
+    const takeCommand = (pending) => (pending && pending.id !== lastId ? createPublicCommand(pending) : null);
+    const reply = (command) =>
+      sendJson(response, 200, {
+        ok: true,
+        bridge: "dynamic-island-inflink",
+        command,
+        longPoll: waitMs > 0
+      });
+
+    const command = takeCommand(bridgeState.pendingCommand);
+    if (command || waitMs === 0) {
+      reply(command);
+      return;
+    }
+
+    let settled = false;
+    const settle = (nextCommand) => {
+      if (settled) {
+        return;
+      }
+      settled = true;
+      clearTimeout(waitTimer);
+      unsubscribe();
+      if (nextCommand !== undefined) {
+        reply(nextCommand);
+      }
+    };
+    const unsubscribe = runtime.onPendingCommand((pending) => {
+      const nextCommand = takeCommand(pending);
+      if (nextCommand) {
+        settle(nextCommand);
+      }
     });
+    const waitTimer = setTimeout(() => settle(null), waitMs);
+    // The plugin went away (NetEase closed or reloaded): drop the waiter.
+    response.on?.("close", () => settle(undefined));
   }
 
   async function handleResultRequest(request, response) {

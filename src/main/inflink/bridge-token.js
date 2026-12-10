@@ -61,14 +61,14 @@ function writeBridgeTokenFiles(tokenPaths, token, logStartup = (_message, _detai
   }
 }
 
+// A fresh token per launch: a token left on disk from an earlier run stops
+// working when the app restarts. The BetterNCM plugin re-reads the token file
+// every 2 s, so it picks the new one up on its own. Files are written by
+// writeTokenFiles(), called once the bridge directories are prepared.
 function createBridgeTokenStore(options = {}) {
   const tokenPaths = Array.isArray(options.tokenPaths) ? options.tokenPaths.filter(Boolean) : [];
   const logStartup = typeof options.logStartup === "function" ? options.logStartup : (_message, _details) => {};
-  const primaryTokenPath = tokenPaths[0];
-  const existingToken = primaryTokenPath ? readBridgeTokenFile(primaryTokenPath) : "";
-  const token = existingToken || generateBridgeToken();
-
-  writeBridgeTokenFiles(tokenPaths, token, logStartup);
+  const token = generateBridgeToken();
 
   return {
     token,

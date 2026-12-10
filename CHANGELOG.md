@@ -1,5 +1,38 @@
 # Changelog
 
+## Unreleased
+
+### Performance
+
+- The island page no longer re-renders while idle: unchanged DOM writes are skipped, the hidden system card is not
+  updated, and the system capsule tiles no longer animate. Idle renderer + GPU process CPU dropped from about 19% to
+  under 1% of a core, and Electron's private memory from 564 MB to 279 MB (see `docs/perf-baseline.md`).
+- The NetEase "is it running" check is cached for 5 s instead of starting `tasklist.exe` on every media poll
+  (about 200 processes per minute).
+- The NetEase bridge long-polls for commands and pushes snapshots only on change or as a 3 s heartbeat. With the
+  0.6.0 plugin, 10 s of playback costs 1 command request and 5 snapshots instead of 45 and 13. The app no longer
+  reads `snapshot.json` while HTTP snapshots are arriving, and only polls for file results while a command is
+  pending.
+
+### Changed
+
+- BetterNCM bridge plugin 0.6.0. Older plugins keep working; they just poll as before.
+- The bridge token is regenerated on every launch.
+- The main process and preload are bundled with esbuild into `dist-electron/`; the preload imports the shared IPC
+  contract instead of a copy.
+
+### Fixed
+
+- The app no longer creates `C:\betterncm` on machines without BetterNCM. It uses BetterNCM's data directory
+  (`BETTERNCM_PROFILE`, default `C:\betterncm`) only when it exists, and restricts the bridge folder to the current
+  user and SYSTEM.
+- Quotes in `data:` cover URLs can no longer break out of the album art's CSS `url()`.
+
+### Tooling
+
+- `scripts/measure-usage.ps1` and `ISLAND_COUNT_SPAWNS=1` for measuring memory, CPU, and spawned processes.
+- GitHub Actions CI on Windows.
+
 ## 0.1.8 - 2026-07-05
 
 ### Fixed

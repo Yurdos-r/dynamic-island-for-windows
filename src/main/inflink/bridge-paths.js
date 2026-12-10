@@ -1,6 +1,7 @@
+const fs = require("node:fs");
 const path = require("node:path");
 
-const { LEGACY_FILE_BRIDGE_DIR } = require("./bridge-contract");
+const { BETTERNCM_DEFAULT_ROOT, BRIDGE_DIR_NAME } = require("./bridge-contract");
 
 function normalizeDir(dirPath) {
   return path.resolve(String(dirPath || "").trim());
@@ -29,7 +30,23 @@ function resolvePrimaryFileBridgeDir(options = {}) {
     typeof options.getRuntimeDataPath === "function"
       ? options.getRuntimeDataPath
       : require("../app-paths").getRuntimeDataPath;
-  return getRuntimeDataPath("dynamic-island-bridge");
+  return getRuntimeDataPath(BRIDGE_DIR_NAME);
+}
+
+// BetterNCM's data directory (BETTERNCM_PROFILE overrides the default C:\betterncm).
+// Returns undefined when BetterNCM is not installed, so the app never creates
+// C:\betterncm on machines without it.
+function resolveBetterNcmBridgeDir(options = {}) {
+  const env = options.env || process.env;
+  const existsSync = typeof options.existsSync === "function" ? options.existsSync : fs.existsSync;
+  const profileDir = String(env.BETTERNCM_PROFILE || "").trim();
+  const root = profileDir || BETTERNCM_DEFAULT_ROOT;
+
+  try {
+    return existsSync(root) ? path.join(normalizeDir(root), BRIDGE_DIR_NAME) : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 function resolveFileBridgeDirs(options = {}) {
@@ -41,14 +58,14 @@ function resolveFileBridgeDirs(options = {}) {
 
   const dirs = [];
   pushUniqueDir(dirs, resolvePrimaryFileBridgeDir(options));
-  if (options.includeLegacy !== false) {
-    pushUniqueDir(dirs, LEGACY_FILE_BRIDGE_DIR);
+  if (options.includeBetterNcm !== false) {
+    pushUniqueDir(dirs, resolveBetterNcmBridgeDir(options));
   }
   return dirs.map((item) => item.path);
 }
 
 module.exports = {
+  resolveBetterNcmBridgeDir,
   resolveFileBridgeDirs,
   resolvePrimaryFileBridgeDir
 };
-
