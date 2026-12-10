@@ -78,5 +78,4 @@ export interface IslandApiListenerContext {
   onSystemUpdate(snapshot: SystemSnapshot): void;
   onKeyboardLockUpdate(snapshot: KeyboardLockSnapshot): void;
   onLayoutChanged(settings: UiSettings): void;
-  onPlaybackTick(): void;
 }

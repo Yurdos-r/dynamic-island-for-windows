@@ -8,6 +8,7 @@ import {
 import { createRendererActions, type RendererActions } from "./actions/renderer-actions";
 import { readInitialGlassIntensity, readInitialGlassStyle } from "./actions/settings-actions";
 import { registerIslandApiListeners, registerRendererEvents } from "./event-binder";
+import { createPlaybackTicker } from "./playback-ticker";
 import { createIslandUpdateHandlers } from "./update-handlers";
 import { renderLyricsListView, prewarmExpandedLayerView, syncRendererView } from "./view-sync";
 import { renderIslandTemplate } from "./views/template-view";
@@ -26,6 +27,7 @@ const runtime = createRendererRuntimeState({
   lastPlaybackSyncTime: window.performance.now()
 });
 let actions: RendererActions;
+let playbackTicker: ReturnType<typeof createPlaybackTicker> | undefined;
 
 function renderTemplate() {
   renderIslandTemplate({
@@ -83,6 +85,9 @@ function renderLyricsList() {
 
 function syncUi() {
   syncRendererView(createCurrentViewSyncContext());
+  // Every playing/paused/media change ends in a sync, so this is the one place
+  // that starts or stops the progress ticker.
+  playbackTicker?.update(runtime.systemMediaActive && runtime.playing);
 }
 
 function prewarmExpandedLayer() {
@@ -111,6 +116,10 @@ const islandUpdateHandlers = createIslandUpdateHandlers({
   actions
 });
 
+playbackTicker = createPlaybackTicker(islandUpdateHandlers.handlePlaybackTick, () => {
+  runtime.lastPlaybackSyncTime = window.performance.now();
+});
+
 renderTemplate();
 actions.applyGlassIntensityToFilter();
 syncUi();
@@ -125,6 +134,5 @@ registerIslandApiListeners({
   onClipboardUpdate: islandUpdateHandlers.handleClipboardUpdate,
   onSystemUpdate: islandUpdateHandlers.handleSystemUpdate,
   onKeyboardLockUpdate: islandUpdateHandlers.handleKeyboardLockUpdate,
-  onLayoutChanged: actions.applyUiSettings,
-  onPlaybackTick: islandUpdateHandlers.handlePlaybackTick
+  onLayoutChanged: actions.applyUiSettings
 });
