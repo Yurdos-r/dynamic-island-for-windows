@@ -6,7 +6,8 @@
 //! - stdout: the single writer, fed by an mpsc channel;
 //! - stdin: command reader; EOF exits the process;
 //! - media: owns the SMTC (WinRT) objects;
-//! - privacy: waits on RegNotifyChangeKeyValue.
+//! - privacy: MTA thread; waits on RegNotifyChangeKeyValue and on the
+//!   microphone (WASAPI) / camera (MF sensor activity) callbacks' signal.
 
 mod clipboard;
 mod disk;
@@ -15,6 +16,8 @@ mod hub;
 mod media;
 mod msgloop;
 mod privacy;
+mod privacy_camera;
+mod privacy_mic;
 mod process;
 mod protocol;
 mod taskbar;

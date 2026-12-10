@@ -11,6 +11,8 @@ path = "src/main.rs"
 
 [dependencies]
 serde_json = "1"
+# `#[implement]` (COM callback objects) expands to `windows_core::...` paths.
+windows-core = "0.61"
 
 [dependencies.windows]
 version = "0.61.3"
@@ -32,6 +34,14 @@ features = [
   "Win32_System_Threading",
   "Win32_System_LibraryLoader",
   "Win32_Graphics_Gdi",
+  # privacy: WASAPI capture sessions (microphone) and the MF sensor activity
+  # monitor (camera)
+  "Win32_Media_Audio",
+  "Win32_Media_MediaFoundation",
+  "Win32_System_Com",
+  "Win32_System_Com_StructuredStorage",
+  "Win32_System_Variant",
+  "Win32_Storage_Packaging_Appx",
 ]
 
 [profile.release]

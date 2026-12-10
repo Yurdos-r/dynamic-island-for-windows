@@ -6,13 +6,13 @@ four resident PowerShell helpers (`src/main/native-*-helper.ps1`), the 1 s
 probe in `src/main/netease/process-webcmd.js`.
 
 - Rust, `windows` 0.61 (WinRT + Win32), `serde_json`. No runtime, no .NET.
-- Release exe ≈ 310 KB (LTO, `opt-level = "s"`, `panic = "abort"`, stripped).
+- Release exe ≈ 355 KB (LTO, `opt-level = "s"`, `panic = "abort"`, stripped).
 - Measured on the dev machine (Windows 11 build 26300), `Get-Process`, idle 30 s:
 
   | subscribed topics                                     | working set | private | CPU / 30 s |
   |-------------------------------------------------------|-------------|---------|------------|
-  | media, clipboard, privacy, taskbar, keyboard, process | 16.6 MB     | 2.4 MB  | ~0.06 s    |
-  | all of the above + gpu, disk (system monitor open)    | 21.3 MB     | 6.6 MB  | ~0.03 s *  |
+  | media, clipboard, privacy, taskbar, keyboard, process | 19.6 MB     | 3.0 MB  | ~0.1 s     |
+  | all of the above + gpu, disk (system monitor open)    | 24.5 MB     | 7.7 MB  | ~0.08 s *  |
 
   \* after a one-off ~0.2 s when the PDH query is opened.
 
@@ -21,7 +21,7 @@ probe in `src/main/netease/process-webcmd.js`.
 ```powershell
 cd native/island-helper
 cargo build --release      # target/release/island-helper.exe
-cargo test                 # pure logic: protocol, privacy, gpu, taskbar, media, clipboard
+cargo test                 # pure logic: protocol, privacy (merge, tracker, backoff), gpu, taskbar, media, clipboard
 cargo test --release -- --ignored --nocapture   # live diagnostics: PDH instances, SMTC sessions
 ```
 
@@ -33,7 +33,7 @@ cargo test --release -- --ignored --nocapture   # live diagnostics: PDH instance
 | stdout  | the only writer; every line comes through one mpsc channel, flushed per line. A write error (parent gone) exits the process |
 | stdin   | command reader; **EOF exits the process immediately**, so the helper never outlives the app |
 | media   | owns every SMTC (WinRT) object; SMTC event handlers only post to its channel |
-| privacy | waits on `RegNotifyChangeKeyValue` |
+| privacy | COM MTA thread: waits on `RegNotifyChangeKeyValue` and on a signal raised by the WASAPI (microphone) and MF sensor-activity (camera) callbacks; all COM calls happen here, callbacks only set flags |
 
 Win32/WinRT failures never panic: they are reported as `log` lines and the
 helper keeps running.
@@ -153,37 +153,95 @@ delay also coalesces the empty-then-set double update most writers produce.
 
 ### `privacy`
 
-Port of `getPrivacyQueryScript` (`src/main/privacy.js`): every key under
-`HKCU\Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\{microphone,webcam,location}`
-(packaged apps and `NonPackaged`, recursively). A key is active when
-`LastUsedTimeStart > 0` and (`LastUsedTimeStop == 0` or it stopped ≤ 5 s ago,
-the location linger).
+Same output as `getPrivacyQueryScript` (`src/main/privacy.js`), so
+`normalizePrivacySnapshot` consumes it unchanged:
 
 ```jsonc
 {"available":true,"active":true,"activeKinds":["microphone","camera"],
- "items":[{"kind":"microphone","app":"C:#Program Files#app.exe","startedAt":134413786394869416}]}
+ "items":[{"kind":"microphone","app":"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe","startedAt":134413796652260873},
+          {"kind":"camera","app":"C:\\Program Files\\WindowsApps\\Microsoft.WindowsCamera_..._8wekyb3d8bbwe\\WindowsCamera.exe","startedAt":134413796599441612}]}
 ```
 
-`items` is capped at 8, `activeKinds` is unique in first-seen order, and
-`startedAt` is the raw FILETIME, all as before; `normalizePrivacySnapshot`
-consumes it unchanged.
+Three sources, merged:
 
-Event-driven: `RegNotifyChangeKeyValue` on the ConsentStore subtree
-(`REG_NOTIFY_CHANGE_NAME | REG_NOTIFY_CHANGE_LAST_SET`), re-armed before each
-read. When a linger window is open, the watcher also wakes when it expires, so
-the capability drops out without a registry write. If notification setup fails
-it polls every 1 s instead (logged once).
+| kind | source | `app` | `startedAt` |
+|---|---|---|---|
+| microphone | **WASAPI capture sessions**: every active `eCapture` endpoint's `IAudioSessionManager2`; a session in `AudioSessionStateActive` = in use. The system-sounds session and pid 0 are skipped. | full image path of the session's process | FILETIME when first seen active |
+| camera | **`MFCreateSensorActivityMonitor`** (Windows 10 2004+): processes whose `IMFSensorProcessActivity` streaming state is TRUE, on any camera | full image path | FILETIME when first seen streaming |
+| all three | **HKCU ConsentStore** (the old logic, unchanged): every key under `...\CapabilityAccessManager\ConsentStore\{microphone,webcam,location}` (packaged apps and `NonPackaged`, recursively); active when `LastUsedTimeStart > 0` and (`LastUsedTimeStop == 0` or it stopped ≤ 5 s ago, the linger) | key name (`C:#Program Files#app.exe` or a package family name) | `LastUsedTimeStart` |
+
+Why three: on current Windows 11 builds (verified on 26300) microphone and
+webcam use is **no longer written** to `LastUsedTimeStart/Stop` (the keys carry
+`PersistedInDatabase`), so the old registry-only logic, PowerShell included,
+never saw them. Location still is written there, and older builds still record
+all three, so the registry stays as the location source and as a fallback.
+
+Merge rules (pure, unit-tested in `privacy.rs`):
+- one live item per (kind, app), case-insensitive, earliest `startedAt` wins
+  (an app may capture from several processes or devices, e.g. Chrome);
+- a registry entry is dropped when a live item of the same kind is the same
+  app: same path (`#` read as `\`), or the live process's **package family
+  name** equals the key name (packaged apps);
+- items are ordered microphone, camera, location; within a kind live items
+  (by `startedAt`, then path) before registry items (registry order);
+- `activeKinds` is unique in first-seen order and counts every item; `items`
+  is capped at 8; `available` is always `true`.
+
+Live items have **no linger**: they drop out as soon as the session goes
+inactive or the camera stops streaming (≈ 0.1–0.4 s). The 5 s linger applies to
+registry entries, as before (in practice location).
+
+`app` for a live item is `QueryFullProcessImageNameW`; if the process cannot be
+opened, the exe name from a Toolhelp snapshot, else `PID <n>`. The JS
+`displayName` (last path segment) therefore shows e.g. `WindowsCamera.exe`.
+
+Event-driven, all on the privacy thread (an MTA, which WASAPI session
+notifications require):
+- **microphone**: `IMMNotificationClient` (endpoint added/removed/state),
+  `IAudioSessionNotification` (session created, per endpoint) and
+  `IAudioSessionEvents` (`OnStateChanged`/`OnSessionDisconnected`, per
+  session). Callbacks only raise a flag; the thread then re-enumerates the
+  sessions, registering on new ones *before* reading their state so no
+  transition is lost. Volume/name/property events are ignored.
+- **camera**: the monitor's `OnActivitiesReport` stores the streaming pids and
+  raises a flag. Its first report arrives right after `Start`, so a camera
+  already in use shows up in the subscribe-time state.
+- **registry**: `RegNotifyChangeKeyValue` on the ConsentStore subtree
+  (`REG_NOTIFY_CHANGE_NAME | REG_NOTIFY_CHANGE_LAST_SET`), re-armed before each
+  read, plus a timer when a linger window is open. If notification setup fails
+  it polls every 1 s instead (logged once).
+
+Idle with `privacy` subscribed: no wakeups, 0.000 s CPU over 30 s.
+
+Lifecycle and failures (never a panic; each distinct error is logged once as
+`{"t":"log","v":{"level":"warn","topic":"privacy",...}}`):
+- everything is created on subscribe and released on unsubscribe;
+- a live source that fails to start or to scan is retried after 5 s, doubling
+  to 5 min, while the registry keeps answering for its kind;
+- `OnSessionDisconnected` with `ServerShutdown`/`SessionLogoff`/
+  `SessionDisconnected` (audio service stopped, RDP) rebuilds the microphone
+  tracker 5 s later;
+- `MFStartup`, `MFShutdown` and `MFCreateSensorActivityMonitor` are resolved
+  with `LoadLibraryExW`/`GetProcAddress`, so builds without them (pre-2004, N
+  editions without the Media Feature Pack) still load the helper; the camera
+  then logs once and uses the registry only.
+
+Caveats: a process that keeps a capture session active while muted (most
+call apps) counts as in use, as it does for the Windows indicator. Camera use
+that bypasses the Frame Server (some legacy DirectShow drivers) is only seen
+through the registry fallback.
 
 Test hook: `ISLAND_HELPER_CONSENT_STORE` (HKCU-relative path) points the
-watcher at another key, so the watch and linger logic can be exercised without
-writing to the real store.
+registry watcher at another key, so the watch and linger logic can be
+exercised without writing to the real store. The live sources are not
+affected by it.
 
-> **Caveat found while testing:** on Windows 11 build 26300, microphone and
-> webcam use is no longer written to `LastUsedTimeStart/Stop` under the HKCU
-> ConsentStore (keys now carry `PersistedInDatabase`); only some location
-> entries still are. The old PowerShell script has the same blind spot. A
-> durable fix needs different sources (e.g. `IAudioSessionManager2` capture
-> sessions for the microphone, `IMFSensorActivityMonitor` for the camera).
+Verified live on build 26300: an MCI `record` (`winmm` `mciSendString`) from
+`powershell.exe` → microphone active within the capture, inactive at `stop`;
+the Camera app → camera active while previewing, inactive ≈ 0.4 s after the
+process exits; both at once; both already in use at subscribe;
+unsubscribe/resubscribe; and the registry location linger through the test
+hook.
 
 ### `taskbar`
 
