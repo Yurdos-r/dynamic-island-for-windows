@@ -5,11 +5,19 @@ const {
   parseRegistryCommandValue
 } = require("./cache-reader");
 
+// isRunning() is asked on every media poll (~3x per second). Spawning tasklist
+// that often cost ~200 processes per minute, so the answer is cached briefly.
+const RUNNING_CACHE_MS = 5000;
+
 function createNeteaseProcessRuntime(options = {}) {
   const logStartup = typeof options.logStartup === "function" ? options.logStartup : () => {};
   const runTextCommand = options.runTextCommand;
   const env = options.env || process.env;
+  const now = typeof options.now === "function" ? options.now : Date.now;
+  const runningCacheMs = Number.isFinite(options.runningCacheMs) ? options.runningCacheMs : RUNNING_CACHE_MS;
   let executablePath;
+  let runningState = { value: false, checkedAt: -Infinity };
+  let runningQuery;
 
   async function readRegistryDefaultValue(keyPath) {
     const result = await runTextCommand("reg.exe", ["query", keyPath, "/ve"]);
@@ -62,7 +70,7 @@ function createNeteaseProcessRuntime(options = {}) {
     };
   }
 
-  async function isRunning() {
+  async function queryRunning() {
     const result = await runTextCommand(
       "tasklist.exe",
       ["/FI", "IMAGENAME eq cloudmusic.exe", "/NH"],
@@ -75,9 +83,34 @@ function createNeteaseProcessRuntime(options = {}) {
     return result.stdout.toLowerCase().includes("cloudmusic.exe");
   }
 
+  function noteRunning(value) {
+    runningState = { value: Boolean(value), checkedAt: now() };
+  }
+
+  function isRunning() {
+    if (now() - runningState.checkedAt < runningCacheMs) {
+      return Promise.resolve(runningState.value);
+    }
+
+    // Callers in the same poll share one tasklist run.
+    if (!runningQuery) {
+      runningQuery = queryRunning()
+        .then((value) => {
+          noteRunning(value);
+          return value;
+        })
+        .finally(() => {
+          runningQuery = undefined;
+        });
+    }
+
+    return runningQuery;
+  }
+
   return {
     getExecutablePath,
     isRunning,
+    noteRunning,
     runWebCommand
   };
 }

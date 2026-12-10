@@ -44,7 +44,11 @@ function createNeteaseProvider(options = {}) {
   }
 
   async function enrichMediaSnapshot(mediaSnapshot) {
-    if (!isCloudMusicMediaSnapshot(mediaSnapshot) && !(await processRuntime.isRunning())) {
+    const fromCloudMusic = isCloudMusicMediaSnapshot(mediaSnapshot);
+    if (fromCloudMusic) {
+      // The media session already proves the process is running.
+      processRuntime.noteRunning(true);
+    } else if (!(await processRuntime.isRunning())) {
       return undefined;
     }
 
@@ -76,6 +80,7 @@ function createNeteaseProvider(options = {}) {
 
   return {
     isRunning: processRuntime.isRunning,
+    noteRunning: processRuntime.noteRunning,
     getSnapshot,
     enrichMediaSnapshot,
     runWebCommand: processRuntime.runWebCommand,

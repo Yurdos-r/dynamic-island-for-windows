@@ -52,6 +52,17 @@ installed, high-refresh display (about 165 Hz).
 Each of these also starts a `conhost.exe`, so roughly 450 process creations per minute.
 Sources: `netease/process-webcmd.js` `isRunning()` on every media poll, and the 1 s privacy poll in `privacy.js`.
 
+These processes exit between samples, so the table above does not include their CPU. Measured per run
+(`Start-Process -Wait`, `TotalProcessorTime`, average of 5):
+
+| Command | CPU per run | Runs/min | CPU per minute |
+|---|---:|---:|---:|
+| privacy query (`powershell -EncodedCommand`) | 1,653 ms | ~35 | ~58 s (≈ 1 core) |
+| `tasklist /FI "IMAGENAME eq cloudmusic.exe"` | 28 ms | ~200 | ~5.6 s (≈ 9 % of a core) |
+| empty `powershell -Command exit` (reference) | 1,097 ms | — | — |
+
+So the hidden cost of spawned processes is larger than everything the sampler sees.
+
 ### Island renderer while idle (Chrome DevTools Protocol, 15 s)
 
 - 1,292 layouts and 1,305 style recalcs in 15 s (about 86 layouts/s); main thread 4.9 % busy.
