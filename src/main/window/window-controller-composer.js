@@ -55,12 +55,18 @@ function createWindowControllerComposer(options = {}) {
     return modeController;
   }
 
+  // Every mode change goes through here (renderer transitions, tray requests),
+  // so the hover loop gets to react at once even while it is in its slow rate.
   function resizeIsland(mode) {
-    return getModeController().resizeIsland(mode);
+    const nextMode = getModeController().resizeIsland(mode);
+    interaction?.wakeHoverDetection();
+    return nextMode;
   }
 
   function resizeSystemIsland(mode) {
-    return getModeController().resizeSystemIsland(mode);
+    const nextMode = getModeController().resizeSystemIsland(mode);
+    interaction?.wakeSystemHoverDetection();
+    return nextMode;
   }
 
   function repositionStageWindow() {
@@ -265,7 +271,9 @@ function createWindowControllerComposer(options = {}) {
     resizeSystemIsland,
     setMainInteracting: frameInteraction.setMainInteracting,
     setSystemInteracting: frameInteraction.setSystemInteracting,
-    showExistingWindow
+    showExistingWindow,
+    wakeHoverDetection: () => interaction.wakeHoverDetection(),
+    wakeSystemHoverDetection: () => interaction.wakeSystemHoverDetection()
   };
 }
 

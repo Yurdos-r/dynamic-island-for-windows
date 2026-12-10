@@ -29,6 +29,7 @@ const IPC_CHANNELS = Object.freeze({
   setKeyboardLockHints: "island:set-keyboard-lock-hints",
   setStartup: "island:set-startup",
   setInteracting: "island:set-interacting",
+  pointerActivity: "island:pointer-activity",
   setMode: "island:set-mode",
   avoidScale: "island:avoid-scale",
   layoutChanged: "island:layout-changed",

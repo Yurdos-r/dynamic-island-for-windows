@@ -41,9 +41,14 @@ const HOVER_DETECTION = Object.freeze({
   enterPadding: 1,
   exitPadding: 8,
   mousePadding: 4,
+  // Within this distance of the island the loop runs at pollInterval.
+  nearPadding: 120,
   openDelay: 24,
   closeDelay: 180,
-  pollInterval: 32
+  pollInterval: 32,
+  // Idle island, pointer far away: a slow check is enough (pointer activity and
+  // mode changes wake the loop immediately).
+  idlePollInterval: 500
 });
 
 const COLLAPSE_HIT_AREA_HOLD_MS = 820;

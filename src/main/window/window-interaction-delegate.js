@@ -75,6 +75,14 @@ function createWindowInteractionDelegate(options = {}) {
     systemHoverController.start();
   }
 
+  function wakeHoverDetection() {
+    mainHoverController.wake();
+  }
+
+  function wakeSystemHoverDetection() {
+    systemHoverController.wake();
+  }
+
   function stopHoverDetection() {
     mainHoverController.stop();
     clearShapeRefreshTimer();
@@ -176,7 +184,9 @@ function createWindowInteractionDelegate(options = {}) {
     updateMousePassthrough,
     updateNativeHitShape,
     updateSystemMousePassthrough,
-    updateSystemNativeHitShape
+    updateSystemNativeHitShape,
+    wakeHoverDetection,
+    wakeSystemHoverDetection
   };
 }
 

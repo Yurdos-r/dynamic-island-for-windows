@@ -85,6 +85,8 @@ function registerIpcHandlers() {
       return startupEnabled;
     },
     setSystemInteracting: (interacting) => windowManager?.setSystemInteracting(interacting),
+    wakeMainHover: () => windowManager?.wakeHoverDetection(),
+    wakeSystemHover: () => windowManager?.wakeSystemHoverDetection(),
     setMainInteracting: (interacting) => windowManager?.setMainInteracting(interacting),
     controlMedia: (action) => providers?.controlMedia(action) ?? { ok: false, available: false },
     seekMedia: (seconds) => providers?.seekMedia(seconds) ?? { ok: false, available: false },

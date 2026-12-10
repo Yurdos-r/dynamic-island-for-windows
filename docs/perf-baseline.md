@@ -104,3 +104,16 @@ Process tree, idle, 150 s (same setup as the baseline):
 | **Total** | 862 → **551 MB** | 26.0 → **7.0 %** |
 
 Spawns are unchanged (about 233/min); the sidecar (Phases 2–3) removes them.
+
+## After the tasklist cache and adaptive hover loop — 2026-12-10
+
+Per process, idle, 60 s:
+
+| Process | CPU before → after |
+|---|---:|
+| main | 2.7–4.4 % → **1.04 %** |
+| GPU process | 0.3 % → 0.49 % |
+| island renderer | 0.5 % → 0.36 % |
+
+Spawns per minute: 233 → **62** (tasklist 200 → 11, plus one icacls at startup). The remaining ~50
+`powershell.exe` per minute are the privacy query, about one core of hidden CPU, which the sidecar removes.

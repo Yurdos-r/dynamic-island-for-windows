@@ -1,7 +1,9 @@
+import { watchPointerActivity } from "../pointer-activity";
 import type { RendererEventContext } from "./event-context";
 
 export function registerPointerEvents(context: RendererEventContext) {
   const app = context.app;
+  watchPointerActivity(window);
 
   app.addEventListener("pointerout", (event) => {
     const target = event.target as HTMLElement;

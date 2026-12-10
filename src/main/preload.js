@@ -24,6 +24,7 @@ contextBridge.exposeInMainWorld("island", {
   ready: () => ipcRenderer.send(IPC_CHANNELS.rendererReady),
   resize: (mode) => ipcRenderer.invoke(IPC_CHANNELS.resize, safeMode(mode)),
   setInteracting: (interacting) => ipcRenderer.invoke(IPC_CHANNELS.setInteracting, Boolean(interacting)),
+  notifyPointerActivity: () => ipcRenderer.send(IPC_CHANNELS.pointerActivity),
   controlMedia: (action) => {
     const safeAction = safeMediaAction(action);
     return safeAction ? ipcRenderer.invoke(IPC_CHANNELS.mediaControl, safeAction) : Promise.resolve({ ok: false, available: false });

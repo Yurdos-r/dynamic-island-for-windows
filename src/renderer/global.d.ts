@@ -6,6 +6,7 @@ declare global {
       ready: () => void;
       resize: (mode: IslandMode) => Promise<IslandMode>;
       setInteracting: (interacting: boolean) => Promise<boolean>;
+      notifyPointerActivity?: () => void;
       controlMedia: (action: MediaControlAction) => Promise<MediaControlResult>;
       seekMedia: (seconds: number) => Promise<MediaControlResult>;
       getUiSettings: () => Promise<UiSettings>;

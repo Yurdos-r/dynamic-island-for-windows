@@ -7,6 +7,10 @@
 - The island page no longer re-renders while idle: unchanged DOM writes are skipped, the hidden system card is not
   updated, and the system capsule tiles no longer animate. Idle renderer + GPU process CPU dropped from about 19% to
   under 1% of a core, and Electron's private memory from 564 MB to 279 MB (see `docs/perf-baseline.md`).
+- Hover detection no longer polls the cursor every 32 ms in both windows from startup to exit. It checks every
+  500 ms while the island is idle and the pointer is far away, and switches to 32 ms when the pointer comes within
+  120 px, the renderer reports pointer activity, or the mode changes. Idle main-process CPU dropped from about
+  3–4 % to 1 %.
 - The NetEase "is it running" check is cached for 5 s instead of starting `tasklist.exe` on every media poll
   (about 200 processes per minute).
 - The NetEase bridge long-polls for commands and pushes snapshots only on change or as a 3 s heartbeat. With the

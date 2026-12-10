@@ -27,6 +27,18 @@ function registerIslandIpcHandlers(options = {}) {
     }
   });
 
+  // The pointer reached a window's hit region: switch hover detection to its fast rate.
+  ipcMain.on(IPC_CHANNELS.pointerActivity, (event) => {
+    if (assertSystemFrameSender(event)) {
+      options.wakeSystemHover?.();
+      return;
+    }
+
+    if (assertMainFrameSender(event)) {
+      options.wakeMainHover?.();
+    }
+  });
+
   ipcMain.handle(IPC_CHANNELS.resize, (event, mode) => {
     if (assertSystemFrameSender(event)) {
       return options.resizeSystemIsland?.(mode);

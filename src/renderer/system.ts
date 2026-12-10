@@ -10,6 +10,7 @@ import {
   syncSystemView
 } from "./system-view";
 import { setDataset } from "./app/dom";
+import { watchPointerActivity } from "./app/pointer-activity";
 
 const appRoot = document.querySelector<HTMLDivElement>("#app");
 
@@ -86,6 +87,8 @@ function restoreClassicSystemSurface() {
   void window.island?.resize("idle");
   queueSync();
 }
+
+watchPointerActivity(window);
 
 app.addEventListener("pointerenter", () => {
   clearCollapseTimer();
