@@ -162,8 +162,8 @@ delay also coalesces the empty-then-set double update most writers produce.
 
 ### `privacy`
 
-Same output as `getPrivacyQueryScript` (`src/main/privacy.js`), so
-`normalizePrivacySnapshot` consumes it unchanged:
+The shape the old PowerShell query produced, so `normalizePrivacySnapshot`
+(`src/main/privacy.ts`) consumes it unchanged:
 
 ```jsonc
 {"available":true,"active":true,"activeKinds":["microphone","camera"],

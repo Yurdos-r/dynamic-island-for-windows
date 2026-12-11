@@ -3,7 +3,6 @@ import { syncAppShellDataset } from "./sync/app-shell-sync";
 import { syncCardPager } from "./sync/card-pager-sync";
 import { syncClipboardSurface } from "./sync/clipboard-sync";
 import { syncKeyboardLockHint } from "./sync/keyboard-lock-sync";
-import { renderLyricsListView } from "./sync/lyrics-sync";
 import { syncMediaSurface } from "./sync/media-sync";
 import { syncPrivacyStrip } from "./sync/privacy-sync";
 import { syncSettingsSurface } from "./sync/settings-sync";

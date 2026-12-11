@@ -1,5 +1,5 @@
-import { createRequire } from "node:module";
 import { describe, expect, it, vi } from "vitest";
+import { DEFAULT_SETTINGS, sanitizeUiSettings } from "../src/main/settings-store";
 
 vi.mock("electron", () => ({
   app: {
@@ -7,8 +7,6 @@ vi.mock("electron", () => ({
   }
 }));
 
-const require = createRequire(import.meta.url);
-const { DEFAULT_SETTINGS, sanitizeUiSettings } = require("../src/main/settings-store");
 
 describe("ui settings store", () => {
   it("enables keyboard lock hints by default", () => {

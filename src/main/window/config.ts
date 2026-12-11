@@ -1,19 +1,8 @@
 // Sizes, stage geometry and timing for the island windows.
 
-export type IslandMode =
-  | "idle"
-  | "peek"
-  | "clipboard-prompt"
-  | "privacy"
-  | "privacy-expanded"
-  | "hover"
-  | "keyboard-lock"
-  | "expanded"
-  | "clipboard"
-  | "settings"
-  | "system";
+import type { IslandLayout, IslandMode } from "../../shared/contracts";
 
-export type IslandLayout = "classic" | "top-center";
+export type { IslandLayout, IslandMode };
 
 export interface Size {
   width: number;

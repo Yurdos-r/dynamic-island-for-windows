@@ -6,7 +6,7 @@
 // and from window-manager.ts.
 import { BrowserWindow, screen as electronScreen } from "electron";
 import type { BrowserWindowConstructorOptions, Display, IpcMainEvent, IpcMainInvokeEvent } from "electron";
-import { IPC_CHANNELS } from "../../shared/island-contracts";
+import { IPC_CHANNELS } from "../../shared/contracts";
 import {
   COLLAPSE_HIT_AREA_HOLD_MS,
   HOVER_DETECTION,

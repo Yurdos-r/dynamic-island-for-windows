@@ -57,8 +57,12 @@
   contract instead of a copy.
 - `src/main/window/` is six TypeScript modules instead of 23 JavaScript files (config, layout, interaction,
   visibility, surface, window-manager): each window is one "surface" object, and the forwarding composer and
-  delegates are gone. The main process's TypeScript is checked with `noImplicitAny`, and all of its JavaScript is
-  type-checked (`checkJs`).
+  delegates are gone.
+- The whole main process and preload are TypeScript (ES modules, bundled by esbuild); there is no JavaScript left
+  in `src/`. One `tsconfig.json` checks the main process, preload and renderer with `strict`, `noUnusedLocals`
+  and `noUnusedParameters`. `src/shared/contracts.ts` is the single definition of the IPC channels, the snapshot
+  types and the `window.island` API: the preload implements that interface, the main process builds those
+  snapshots, and the renderer's global types are derived from it.
 
 ### Fixed
 

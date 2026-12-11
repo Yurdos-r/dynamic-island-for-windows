@@ -1,8 +1,6 @@
-import { createRequire } from "node:module";
 import { describe, expect, it } from "vitest";
+import { createKeyboardLockStateTracker, createKeyboardLockMonitor } from "../src/main/keyboard-lock";
 
-const require = createRequire(import.meta.url);
-const { createKeyboardLockStateTracker } = require("../src/main/keyboard-lock");
 
 describe("keyboard lock monitor state", () => {
   it("primes initial state and emits only actual changes", () => {
@@ -49,7 +47,6 @@ describe("keyboard lock monitor with an event source", () => {
   }
 
   it("primes on the first value and emits only real toggles afterwards", () => {
-    const { createKeyboardLockMonitor } = require("../src/main/keyboard-lock");
     const source = createSource();
     const emitted = [];
     const monitor = createKeyboardLockMonitor({

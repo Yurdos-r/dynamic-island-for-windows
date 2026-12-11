@@ -1,11 +1,9 @@
 import { PassThrough } from "node:stream";
-import { createRequire } from "node:module";
 import { describe, expect, it } from "vitest";
+import { BRIDGE_TOKEN_HEADER } from "../src/main/inflink/bridge-contract";
+import { createBridgeHttpRouter } from "../src/main/inflink/bridge-http-router";
+import { createBridgeRuntime } from "../src/main/inflink/bridge-runtime";
 
-const require = createRequire(import.meta.url);
-const { BRIDGE_TOKEN_HEADER } = require("../src/main/inflink/bridge-contract");
-const { createBridgeHttpRouter } = require("../src/main/inflink/bridge-http-router");
-const { createBridgeRuntime } = require("../src/main/inflink/bridge-runtime");
 
 function createRequest(method, url, token, body) {
   const request = new PassThrough();

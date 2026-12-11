@@ -1,11 +1,9 @@
 import path from "node:path";
-import { createRequire } from "node:module";
 import { describe, expect, it, vi } from "vitest";
+import { resolveBetterNcmBridgeDir, resolveFileBridgeDirs } from "../src/main/inflink/bridge-paths";
+import { restrictDirectoryToCurrentUser } from "../src/main/inflink/file-bridge";
+import { createBridgeTokenStore } from "../src/main/inflink/bridge-token";
 
-const require = createRequire(import.meta.url);
-const { resolveBetterNcmBridgeDir, resolveFileBridgeDirs } = require("../src/main/inflink/bridge-paths");
-const { restrictDirectoryToCurrentUser } = require("../src/main/inflink/file-bridge");
-const { createBridgeTokenStore } = require("../src/main/inflink/bridge-token");
 
 const runtimeDataPath = (name) => path.join("D:\\data", name);
 

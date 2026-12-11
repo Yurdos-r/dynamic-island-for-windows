@@ -1,13 +1,11 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { createRequire } from "node:module";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { FILE_RESULT_NAME, FILE_SNAPSHOT_NAME } from "../src/main/inflink/bridge-contract";
+import { createBridgeFilePoller } from "../src/main/inflink/bridge-file-poller";
+import { createBridgeRuntime } from "../src/main/inflink/bridge-runtime";
 
-const require = createRequire(import.meta.url);
-const { FILE_RESULT_NAME, FILE_SNAPSHOT_NAME } = require("../src/main/inflink/bridge-contract");
-const { createBridgeFilePoller } = require("../src/main/inflink/bridge-file-poller");
-const { createBridgeRuntime } = require("../src/main/inflink/bridge-runtime");
 
 const tempDirs = [];
 

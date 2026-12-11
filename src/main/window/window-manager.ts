@@ -6,7 +6,7 @@
 import path from "node:path";
 import { screen as electronScreen } from "electron";
 import type { IpcMainEvent, IpcMainInvokeEvent } from "electron";
-import { IPC_CHANNELS } from "../../shared/island-contracts";
+import { IPC_CHANNELS } from "../../shared/contracts";
 import { VALID_LAYOUTS, type IslandLayout, type IslandMode } from "./config";
 import { createMainHoverController, createSystemHoverController } from "./interaction";
 import {
@@ -491,3 +491,5 @@ export function createIslandWindowManager(options: IslandWindowManagerOptions) {
     wakeSystemHoverDetection: () => system.wakeHover()
   };
 }
+
+export type IslandWindowManager = ReturnType<typeof createIslandWindowManager>;

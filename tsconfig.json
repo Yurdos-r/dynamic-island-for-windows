@@ -4,15 +4,14 @@
     "useDefineForClassFields": true,
     "module": "ESNext",
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
-    "allowJs": true,
-    "checkJs": true,
     "skipLibCheck": true,
     "moduleResolution": "Bundler",
     "isolatedModules": true,
     "noEmit": true,
     "strict": true,
-    "noImplicitAny": false,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
     "types": ["node"]
   },
-  "include": ["src/**/*.ts", "src/main/**/*.js", "src/shared/**/*.js"]
+  "include": ["src/**/*.ts"]
 }

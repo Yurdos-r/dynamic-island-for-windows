@@ -17,7 +17,7 @@
     "dev": "npm run build:native -- --optional && npm run build:main && concurrently -k \"vite --host 127.0.0.1\" \"wait-on tcp:5173 && electron . --dev-server=http://127.0.0.1:5173\"",
     "dev:soft": "npm run build:native -- --optional && npm run build:main && concurrently -k \"vite --host 127.0.0.1\" \"wait-on tcp:5173 && electron . --dev-server=http://127.0.0.1:5173 --software-rendering\"",
     "start": "npm run build && npm run build:native -- --optional && electron .",
-    "build": "tsc --noEmit && tsc --noEmit -p tsconfig.main.json && vite build && npm run build:main",
+    "build": "tsc --noEmit && vite build && npm run build:main",
     "build:main": "node scripts/build-main.mjs",
     "build:native": "node scripts/build-native.mjs",
     "test": "vitest run",

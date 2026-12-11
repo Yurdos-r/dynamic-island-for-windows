@@ -2,13 +2,11 @@ import { EventEmitter } from "node:events";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { createRequire } from "node:module";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { createMediaPollingOrchestrator } from "../src/main/media/media-polling-orchestrator";
+import { createFileChangeWatcher } from "../src/main/media/file-change-watcher";
+import { clearCachedReads, createNeteaseHistoryReader, safeReadJson } from "../src/main/netease/cache-reader";
 
-const require = createRequire(import.meta.url);
-const { createMediaPollingOrchestrator } = require("../src/main/media/media-polling-orchestrator");
-const { createFileChangeWatcher } = require("../src/main/media/file-change-watcher");
-const { clearCachedReads, createNeteaseHistoryReader, safeReadJson } = require("../src/main/netease/cache-reader");
 
 afterEach(() => {
   vi.useRealTimers();

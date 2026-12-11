@@ -1,0 +1,74 @@
+import fs from "node:fs";
+import path from "node:path";
+import { app } from "electron";
+
+// Paths are resolved from app.getAppPath() rather than __dirname: the main
+// process is bundled into dist-electron/, so __dirname no longer points into
+// src/main. getAppPath() is the project root in development and
+// resources/app.asar when packaged.
+function getAppRootPath() {
+  return app.getAppPath();
+}
+
+function ensureDirectory(dirPath: string) {
+  try {
+    fs.mkdirSync(dirPath, { recursive: true });
+  } catch {
+    // Best effort; callers already tolerate logging/settings write failures.
+  }
+}
+
+function configureAppUserDataPath() {
+  if (!app.isPackaged) {
+    app.setPath("userData", path.join(getAppRootPath(), ".tmp", "dynamic-island-user-data"));
+  }
+
+  const userDataPath = app.getPath("userData");
+  ensureDirectory(userDataPath);
+  return userDataPath;
+}
+
+function getUserDataPath() {
+  return app.getPath("userData");
+}
+
+function getRuntimeDataPath(name: string) {
+  const runtimePath = path.join(getUserDataPath(), name);
+  ensureDirectory(runtimePath);
+  return runtimePath;
+}
+
+function getStartupLogPath() {
+  return path.join(getUserDataPath(), "island-startup.log");
+}
+
+const SIDECAR_EXE_NAME = "island-helper.exe";
+
+// island-helper.exe ships as an extraResource (resources/bin) in packaged
+// builds; in development it is the cargo release build. ISLAND_HELPER_PATH
+// overrides both, for trying a different build.
+function getSidecarPath() {
+  if (process.env.ISLAND_HELPER_PATH) {
+    return process.env.ISLAND_HELPER_PATH;
+  }
+
+  if (app.isPackaged) {
+    return path.join(process.resourcesPath, "bin", SIDECAR_EXE_NAME);
+  }
+
+  return path.join(getAppRootPath(), "native", "island-helper", "target", "release", SIDECAR_EXE_NAME);
+}
+
+function getAppAssetPath(fileName: string) {
+  return path.join(getAppRootPath(), "assets", fileName);
+}
+
+export {
+  configureAppUserDataPath,
+  getAppAssetPath,
+  getAppRootPath,
+  getRuntimeDataPath,
+  getSidecarPath,
+  getStartupLogPath,
+  getUserDataPath
+};

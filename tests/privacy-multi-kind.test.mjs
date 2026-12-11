@@ -1,13 +1,11 @@
-import { createRequire } from "node:module";
 import { describe, expect, it } from "vitest";
 import {
   getPrivacyDetailTextForState,
   getPrivacyKindsForState,
   getPrivacySummaryTextForState
 } from "../src/renderer/app/controllers/privacy-controller";
+import { normalizePrivacySnapshot, createPrivacyMonitor } from "../src/main/privacy";
 
-const require = createRequire(import.meta.url);
-const { normalizePrivacySnapshot } = require("../src/main/privacy");
 
 describe("privacy multi-kind display", () => {
   it("keeps all active privacy apps in the main-process snapshot", () => {
@@ -47,7 +45,6 @@ describe("privacy multi-kind display", () => {
 
 describe("privacy monitor with an event source", () => {
   it("normalizes pushed values, dedupes them, and clears the indicator when the source goes down", () => {
-    const { createPrivacyMonitor } = require("../src/main/privacy");
     let onValue;
     let onDown;
     const source = {

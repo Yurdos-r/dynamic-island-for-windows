@@ -1,8 +1,8 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { createRequire } from "node:module";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createClipboardMonitor, sanitizeClipboardHistoryItems } from "../src/main/clipboard";
 
 vi.mock("electron", () => ({
   app: {
@@ -14,11 +14,6 @@ vi.mock("electron", () => ({
   }
 }));
 
-const require = createRequire(import.meta.url);
-const {
-  createClipboardMonitor,
-  sanitizeClipboardHistoryItems
-} = require("../src/main/clipboard");
 
 function createTempHistoryPath() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "dynamic-island-clipboard-"));
@@ -214,7 +209,6 @@ describe("clipboard persistence", () => {
 
 describe("clipboard logging", () => {
   it("logs lengths, never the copied text", async () => {
-    const { createClipboardMonitor } = require("../src/main/clipboard");
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "dynamic-island-clipboard-log-"));
     const logged = [];
     let onText;

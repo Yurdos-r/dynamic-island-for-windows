@@ -1,8 +1,6 @@
-import { createRequire } from "node:module";
 import { describe, expect, it, vi } from "vitest";
+import { createNeteaseProcessRuntime } from "../src/main/netease/process-webcmd";
 
-const require = createRequire(import.meta.url);
-const { createNeteaseProcessRuntime } = require("../src/main/netease/process-webcmd");
 
 describe("netease process runtime", () => {
   it("follows island-helper's process state and never starts a process to find out", async () => {

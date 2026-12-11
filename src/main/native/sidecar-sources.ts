@@ -4,8 +4,7 @@
 // The helper only emits when a value changes, so snapshots never go stale by
 // age here: they are dropped when the helper goes down (onDown) instead.
 import type { Sidecar, SidecarResult, SidecarTopic, SidecarValue } from "./sidecar";
-
-type LogStartup = (event: string, details?: unknown) => void;
+import type { LogStartup } from "../logger";
 
 const MEDIA_TRANSPORT = "native-gsmtc-helper";
 const CLIPBOARD_TRANSPORT = "win32-clipboard-listener";
@@ -37,7 +36,7 @@ interface ClipboardListenerOptions {
   readyTimeoutMs?: number;
 }
 
-/** Clipboard listener for clipboard.js: onText per copy, onReady/onUnavailable as the helper comes and goes. */
+/** Clipboard listener for clipboard.ts: onText per copy, onReady/onUnavailable as the helper comes and goes. */
 export function createSidecarClipboardListener(options: ClipboardListenerOptions) {
   const logStartup = options.logStartup ?? (() => {});
   const onText = options.onText ?? (() => {});
@@ -111,7 +110,7 @@ export function createSidecarClipboardListener(options: ClipboardListenerOptions
   };
 }
 
-interface TaskbarSnapshot {
+export interface TaskbarSnapshot {
   available: boolean;
   visible: boolean;
   left?: number;
@@ -180,7 +179,7 @@ export function createSidecarTaskbarWatch(options: { sidecar: Sidecar; onUpdate?
   };
 }
 
-/** GPU and fixed-disk metrics for system-monitor.js. */
+/** GPU and fixed-disk metrics for system-monitor.ts. */
 export function createSidecarSystemProbe(options: { sidecar: Sidecar }) {
   const gpu = createSidecarTopicSource(options.sidecar, "gpu");
   const disk = createSidecarTopicSource(options.sidecar, "disk");
@@ -208,7 +207,9 @@ export function createSidecarSystemProbe(options: { sidecar: Sidecar }) {
   };
 }
 
-export interface MediaControlResult {
+// A type alias (not an interface) so it fits the shared MediaControlResult,
+// which allows extra fields.
+export type MediaControlResult = {
   ok: boolean;
   available: boolean;
   active: boolean;
@@ -216,7 +217,7 @@ export interface MediaControlResult {
   transport: string;
   requestedPositionTicks?: number;
   error: string;
-}
+};
 
 function toMediaControlResult(result: SidecarResult, action: string, transport: string): MediaControlResult {
   return {

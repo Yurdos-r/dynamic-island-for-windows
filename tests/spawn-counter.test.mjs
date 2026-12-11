@@ -1,9 +1,7 @@
 import childProcess from "node:child_process";
-import { createRequire } from "node:module";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import * as spawnCounter from "../src/main/diagnostics/spawn-counter";
 
-const require = createRequire(import.meta.url);
-const spawnCounter = require("../src/main/diagnostics/spawn-counter");
 
 function runNode(method) {
   return new Promise((resolve, reject) => {

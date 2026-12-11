@@ -1,7 +1,7 @@
 // Pure layout: where each stage window goes on a display, where the island sits
 // inside it, and the layout/taskbar policy that decides which windows exist and
 // show. No Electron calls here, so all of it is unit-tested.
-import { IPC_CHANNELS } from "../../shared/island-contracts";
+import { IPC_CHANNELS } from "../../shared/contracts";
 import {
   ISLAND_SIZES,
   MIN_ANIMATION_WINDOW_HEIGHT,
