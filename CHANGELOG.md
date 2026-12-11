@@ -26,6 +26,10 @@
   second for the privacy indicator, `tasklist.exe` for NetEase, and koffi for Caps/Num Lock. Idle, the app
   now starts no processes at all (was 233 per minute); total private memory is about 190 MB (was 862 MB)
   and CPU about 1 % of one core (was 26 %).
+- Media updates are event-driven with island-helper: the merged snapshot is recomputed when the system media
+  session, the BetterNCM bridge, or NetEase's process state or cache files change, instead of every 300 ms.
+  Play/pause reaches the island in about 20 ms, and idle CPU dropped to about 0.3 % of one core. NetEase's
+  cache files and history database are parsed only after NetEase writes them, not several times per poll.
 
 ### Changed
 

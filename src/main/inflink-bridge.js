@@ -202,6 +202,11 @@ function createInflinkBridge(options = {}) {
     seek,
     control,
     getSnapshot,
+    // When the plugin last reached us over HTTP (heartbeats included), for
+    // re-checking the media snapshot when that one expires.
+    getLastSnapshotAt: () => bridgeState.lastHttpSnapshotAt || 0,
+    // Where the plugin writes snapshot.json when HTTP fails, for fs.watch.
+    getFileBridgeDirs: () => [...bridgeDirs],
     get port() {
       return port;
     }

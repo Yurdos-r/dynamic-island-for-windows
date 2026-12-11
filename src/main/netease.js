@@ -1,3 +1,4 @@
+const path = require("node:path");
 const { runTextCommand: defaultRunTextCommand } = require("./commands");
 const { createNeteaseHistoryReader } = require("./netease/cache-reader");
 const {
@@ -24,7 +25,12 @@ function createNeteaseProvider(options = {}) {
   const historyReader = createNeteaseHistoryReader({ sqliteDatabaseSync, logStartup });
   const runtime = createNeteaseRuntimeState();
   const snapshotFactory = createNeteaseSnapshotFactory({ runtime, logStartup });
-  const processRuntime = createNeteaseProcessRuntime({ env, logStartup, runTextCommand });
+  const processRuntime = createNeteaseProcessRuntime({
+    env,
+    logStartup,
+    runTextCommand,
+    processStatePushed: options.processStatePushed === true
+  });
   const trackSelector = createNeteaseTrackSelector({ env, historyReader });
 
   async function getSnapshot() {
@@ -78,8 +84,19 @@ function createNeteaseProvider(options = {}) {
     );
   }
 
+  // The directories and files NetEase writes while playing, for fs.watch.
+  function getCacheWatchTargets() {
+    const { playingListPath, fmPlayPath, webDbPath } = trackSelector.getCachePaths();
+    const webDbName = path.basename(webDbPath);
+    return [
+      { dir: path.dirname(playingListPath), names: [path.basename(playingListPath), path.basename(fmPlayPath)] },
+      { dir: path.dirname(webDbPath), names: [webDbName, `${webDbName}-wal`] }
+    ];
+  }
+
   return {
     clearProcessState: processRuntime.clearProcessState,
+    getCacheWatchTargets,
     isRunning: processRuntime.isRunning,
     noteRunning: processRuntime.noteRunning,
     setProcessState: processRuntime.setProcessState,

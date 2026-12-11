@@ -14,12 +14,60 @@ function fileExists(filePath) {
   }
 }
 
-function safeReadJson(filePath) {
+// NetEase's cache files (playingList can be megabytes of JSON) and its SQLite
+// history are read on every media update. Parsed results are cached against the
+// files' mtime and size, so they are only read again after NetEase writes them.
+const MAX_CACHED_READS = 16;
+const cachedReads = new Map();
+
+function getFileStamp(filePath) {
   try {
-    return JSON.parse(fs.readFileSync(filePath, "utf8"));
+    const stats = fs.statSync(filePath);
+    return `${stats.mtimeMs}:${stats.size}`;
   } catch {
+    return "";
+  }
+}
+
+function readWithStamp(key, stamp, read) {
+  const cached = cachedReads.get(key);
+  if (cached && cached.stamp === stamp) {
+    return cached.value;
+  }
+
+  const value = read();
+  cachedReads.delete(key);
+  cachedReads.set(key, { stamp, value });
+  if (cachedReads.size > MAX_CACHED_READS) {
+    cachedReads.delete(cachedReads.keys().next().value);
+  }
+  return value;
+}
+
+function clearCachedReads() {
+  cachedReads.clear();
+}
+
+function safeReadJson(filePath) {
+  const stamp = getFileStamp(filePath);
+  if (!stamp) {
     return undefined;
   }
+
+  return readWithStamp(`json:${filePath}`, stamp, () => {
+    try {
+      return JSON.parse(fs.readFileSync(filePath, "utf8"));
+    } catch {
+      return undefined;
+    }
+  });
+}
+
+// SQLite may keep recent writes in the -wal file until a checkpoint, so both
+// files make up the database's stamp.
+function getDatabaseStamp(databasePath) {
+  const stamp = getFileStamp(databasePath);
+  return stamp ? `${stamp}|${getFileStamp(`${databasePath}-wal`)}` : "";
 }
 
 function getFileModifiedTime(filePath) {
@@ -136,11 +184,23 @@ function createNeteaseHistoryReader(options = {}) {
     }
   }
 
-  function queryHistoryRows(webDbPath, limit) {
+  function queryHistoryItems(webDbPath, limit) {
     if (!sqliteDatabaseSync) {
       return undefined;
     }
 
+    const stamp = getDatabaseStamp(webDbPath);
+    if (!stamp) {
+      return undefined;
+    }
+
+    return readWithStamp(`sqlite:${limit}:${webDbPath}`, stamp, () => {
+      const rows = queryHistoryRows(webDbPath, limit);
+      return rows ? parseHistoryRows(rows) : undefined;
+    });
+  }
+
+  function queryHistoryRows(webDbPath, limit) {
     let database;
 
     try {
@@ -160,22 +220,31 @@ function createNeteaseHistoryReader(options = {}) {
     }
   }
 
-  function readHistoryText(webDbPath) {
-    try {
-      return fs.readFileSync(webDbPath).toString("utf8");
-    } catch {
-      return "";
+  // Fallback when SQLite cannot open the database: scan the raw file for the
+  // track JSON objects.
+  function readHistoryTextItems(webDbPath) {
+    const stamp = getDatabaseStamp(webDbPath);
+    if (!stamp) {
+      return [];
     }
+
+    return readWithStamp(`text:${webDbPath}`, stamp, () => {
+      try {
+        return extractJsonObjects(fs.readFileSync(webDbPath).toString("utf8"), "{\"id\":\"");
+      } catch {
+        return [];
+      }
+    });
   }
 
   function pickHistoryTrackFromSqlite(webDbPath) {
-    const rows = queryHistoryRows(webDbPath, 20);
-    return rows ? pickLatestNeteaseHistoryTrack(parseHistoryRows(rows)) : undefined;
+    const items = queryHistoryItems(webDbPath, 20);
+    return items ? pickLatestNeteaseHistoryTrack(items) : undefined;
   }
 
   function pickHistoryTrackFromText(webDbPath) {
-    const text = readHistoryText(webDbPath);
-    return text ? pickLatestNeteaseHistoryTrack(extractJsonObjects(text, "{\"id\":\"")) : undefined;
+    const items = readHistoryTextItems(webDbPath);
+    return items.length ? pickLatestNeteaseHistoryTrack(items) : undefined;
   }
 
   function pickHistoryTrack(webDbPath) {
@@ -183,13 +252,13 @@ function createNeteaseHistoryReader(options = {}) {
   }
 
   function pickMatchingHistoryTrackFromSqlite(webDbPath, mediaSnapshot) {
-    const rows = queryHistoryRows(webDbPath, 80);
-    return rows ? pickMatchingTrack(parseHistoryRows(rows), mediaSnapshot) : undefined;
+    const items = queryHistoryItems(webDbPath, 80);
+    return items ? pickMatchingTrack(items, mediaSnapshot) : undefined;
   }
 
   function pickMatchingHistoryTrackFromText(webDbPath, mediaSnapshot) {
-    const text = readHistoryText(webDbPath);
-    return text ? pickMatchingTrack(extractJsonObjects(text, "{\"id\":\""), mediaSnapshot) : undefined;
+    const items = readHistoryTextItems(webDbPath);
+    return items.length ? pickMatchingTrack(items, mediaSnapshot) : undefined;
   }
 
   function pickMatchingHistoryTrack(webDbPath, mediaSnapshot) {
@@ -197,13 +266,13 @@ function createNeteaseHistoryReader(options = {}) {
   }
 
   function pickHistoryTrackByIdFromSqlite(webDbPath, wantedId) {
-    const rows = queryHistoryRows(webDbPath, 120);
-    return rows ? pickTrackById(parseHistoryRows(rows), wantedId) : undefined;
+    const items = queryHistoryItems(webDbPath, 120);
+    return items ? pickTrackById(items, wantedId) : undefined;
   }
 
   function pickHistoryTrackByIdFromText(webDbPath, wantedId) {
-    const text = readHistoryText(webDbPath);
-    return text ? pickTrackById(extractJsonObjects(text, "{\"id\":\""), wantedId) : undefined;
+    const items = readHistoryTextItems(webDbPath);
+    return items.length ? pickTrackById(items, wantedId) : undefined;
   }
 
   function pickHistoryTrackById(webDbPath, wantedId) {
@@ -218,6 +287,7 @@ function createNeteaseHistoryReader(options = {}) {
 }
 
 module.exports = {
+  clearCachedReads,
   createNeteaseHistoryReader,
   fileExists,
   getFileModifiedTime,

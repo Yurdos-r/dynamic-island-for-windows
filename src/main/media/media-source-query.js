@@ -13,6 +13,9 @@ function createMediaSourceQuery(options = {}) {
   const inflinkBridge = options.inflinkBridge;
   const neteaseProvider = options.neteaseProvider;
   const runtime = options.runtime;
+  // Off with island-helper: it reports "not ready" itself, and a PowerShell
+  // query per update is exactly what it replaces.
+  const powerShellFallback = options.powerShellFallback !== false;
 
   if (typeof runPowerShellJson !== "function") {
     throw new Error("runPowerShellJson is required to create media source query.");
@@ -60,7 +63,7 @@ function createMediaSourceQuery(options = {}) {
       return nativeSnapshot;
     }
 
-    if (nativeSnapshot.available || nativeSnapshot.active || nativeSnapshot.nativeReady) {
+    if (nativeSnapshot.available || nativeSnapshot.active || nativeSnapshot.nativeReady || !powerShellFallback) {
       return nativeSnapshot;
     }
 

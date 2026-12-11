@@ -21,6 +21,9 @@ function createNeteaseProcessRuntime(options = {}) {
   // Set while island-helper's process topic reports cloudmusic.exe. Its answer
   // is pushed on change, so it never expires and tasklist is never needed.
   let pushedState = false;
+  // With island-helper, tasklist is never used: before the first process value
+  // (and while the helper restarts) cloudmusic.exe counts as not running.
+  const pushedOnly = options.processStatePushed === true;
 
   async function readRegistryDefaultValue(keyPath) {
     const result = await runTextCommand("reg.exe", ["query", keyPath, "/ve"]);
@@ -100,11 +103,11 @@ function createNeteaseProcessRuntime(options = {}) {
 
   function clearProcessState() {
     pushedState = false;
-    runningState = { value: runningState.value, checkedAt: -Infinity };
+    runningState = { value: pushedOnly ? false : runningState.value, checkedAt: -Infinity };
   }
 
   function isRunning() {
-    if (pushedState || now() - runningState.checkedAt < runningCacheMs) {
+    if (pushedState || pushedOnly || now() - runningState.checkedAt < runningCacheMs) {
       return Promise.resolve(runningState.value);
     }
 

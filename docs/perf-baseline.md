@@ -144,3 +144,23 @@ clipboard prompt while a copy marked `ExcludeClipboardContentFromMonitorProcessi
 excluded without its text being read or logged; killing `island-helper.exe` switches the clipboard to
 Electron polling and clears the privacy indicator, and the helper is back with every subscription
 1.2 s later; force-killing the Electron main process ends the helper at once (stdin EOF).
+
+## Event-driven media (Phase 4) — 2026-12-11
+
+With island-helper the merged media snapshot is no longer recomputed every 300 ms. It is recomputed when
+the SMTC session changes, when the BetterNCM bridge pushes a snapshot or its last one is about to
+expire, when `cloudmusic.exe` starts or stops, and, while it runs, when NetEase writes its cache files
+(`fs.watch`) plus every 5 s for its time-based cache windows. NetEase's cache files and SQLite history
+are parsed only after they change (keyed on mtime and size, including the `-wal` file); before, while
+NetEase ran, `playingList` was parsed and the history database queried several times per 300 ms poll.
+
+Latency on the running app, silent SMTC test session: play → island update 20 ms, pause 2 ms, session
+closed 0 ms (before: up to one 300 ms app poll plus one 300 ms helper poll).
+
+Packaged build, idle, 120 s: total CPU **0.31 %** of one core (Phase 3: 0.5–1.1 %), island-helper
+0.01 %, total private memory 200 MB, processes spawned after startup: 0 (startup: island-helper and
+icacls once each; the tasklist that could still run once before the first process-state value is gone).
+
+After the test session's media enter/exit animation the app's total private memory read 241 MB, with
+the GPU process at 133 MB; fresh runs without it read 182–200 MB. That is rendering cost (compositor
+memory kept after the animation), left for the backdrop-filter work.

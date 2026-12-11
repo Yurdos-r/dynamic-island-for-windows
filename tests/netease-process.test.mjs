@@ -73,3 +73,17 @@ describe("netease process runtime with pushed process state", () => {
     expect(runTextCommand).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("netease process runtime fed only by island-helper", () => {
+  it("never runs tasklist, before the first value or while the helper restarts", async () => {
+    const runTextCommand = vi.fn(async () => ({ ok: true, stdout: "cloudmusic.exe", stderr: "", error: "" }));
+    const runtime = createNeteaseProcessRuntime({ runTextCommand, env: {}, processStatePushed: true });
+
+    expect(await runtime.isRunning()).toBe(false);
+    runtime.setProcessState({ cloudmusic: true });
+    expect(await runtime.isRunning()).toBe(true);
+    runtime.clearProcessState();
+    expect(await runtime.isRunning()).toBe(false);
+    expect(runTextCommand).not.toHaveBeenCalled();
+  });
+});

@@ -234,7 +234,8 @@ function toMediaControlResult(result: SidecarResult, action: string, transport: 
 
 /**
  * Drop-in for createNativeMediaSession (native-media.js), plus sendMediaKey for
- * the media-key path that used to start a PowerShell per click.
+ * the media-key path that used to start a PowerShell per click, and onChange,
+ * which lets the media pipeline run on events instead of a 300 ms poll.
  */
 export function createSidecarMediaSession(options: { sidecar: Sidecar; logStartup?: LogStartup }) {
   const sidecar = options.sidecar;
@@ -242,11 +243,21 @@ export function createSidecarMediaSession(options: { sidecar: Sidecar; logStartu
   const source = createSidecarTopicSource(sidecar, "media");
   let lastSnapshot: SidecarValue | undefined;
   let statusLogged = false;
+  let changeListener: (() => void) | undefined;
+
+  function notifyChange() {
+    try {
+      changeListener?.();
+    } catch (error) {
+      logStartup("native-media-listener-error", { error: error instanceof Error ? error.message : String(error) });
+    }
+  }
 
   function start() {
     return source.start(
       (value) => {
         lastSnapshot = value;
+        notifyChange();
         if (!statusLogged) {
           statusLogged = true;
           logStartup("native-media-status", {
@@ -258,6 +269,7 @@ export function createSidecarMediaSession(options: { sidecar: Sidecar; logStartu
       },
       () => {
         lastSnapshot = undefined;
+        notifyChange();
       }
     );
   }
@@ -303,6 +315,10 @@ export function createSidecarMediaSession(options: { sidecar: Sidecar; logStartu
     getSnapshot,
     control,
     sendMediaKey,
+    /** Called whenever the session snapshot changes; the media pipeline recomputes then instead of polling. */
+    onChange(listener: (() => void) | undefined) {
+      changeListener = listener;
+    },
     get ready() {
       return sidecar.ready;
     }
