@@ -79,6 +79,16 @@
   user and SYSTEM.
 - Quotes in `data:` cover URLs can no longer break out of the album art's CSS `url()`.
 
+### Security
+
+- The packaged app sets Electron fuses. Other programs running as the same user could previously attach a
+  debugger to the running app's main process (Node's inspector, started from outside the process) or run the exe as
+  plain Node with `ELECTRON_RUN_AS_NODE`, and so run code with the app's access; both are now disabled, as are
+  `--inspect` arguments and `NODE_OPTIONS`. `app.asar` is checked against the hash embedded in the exe, and
+  the exe only loads its code from `app.asar`: a modified archive stops the app with "ASAR Integrity
+  Violation". `grantFileProtocolExtraPrivileges` stays on, because the island pages are loaded from
+  `file://` inside `app.asar`, which needs it; turning it off would mean serving them from a custom protocol.
+
 ### Tooling
 
 - `scripts/measure-usage.ps1` and `ISLAND_COUNT_SPAWNS=1` for measuring memory, CPU, and spawned processes.

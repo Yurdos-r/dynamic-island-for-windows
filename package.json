@@ -44,6 +44,13 @@
     "appId": "com.open-tools.dynamic-island-for-windows",
     "electronDist": "node_modules/electron/dist",
     "electronVersion": "42.4.0",
+    "electronFuses": {
+      "runAsNode": false,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false,
+      "enableEmbeddedAsarIntegrityValidation": true,
+      "onlyLoadAppFromAsar": true
+    },
     "directories": {
       "output": "release"
     },
