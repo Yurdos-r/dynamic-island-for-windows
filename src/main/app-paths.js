@@ -50,6 +50,23 @@ function getNativeHelperPath(fileName) {
   return path.join(getAppRootPath(), "src", "main", fileName);
 }
 
+const SIDECAR_EXE_NAME = "island-helper.exe";
+
+// island-helper.exe ships as an extraResource (resources/bin) in packaged
+// builds; in development it is the cargo release build. ISLAND_HELPER_PATH
+// overrides both, for trying a different build.
+function getSidecarPath() {
+  if (process.env.ISLAND_HELPER_PATH) {
+    return process.env.ISLAND_HELPER_PATH;
+  }
+
+  if (app.isPackaged) {
+    return path.join(process.resourcesPath, "bin", SIDECAR_EXE_NAME);
+  }
+
+  return path.join(getAppRootPath(), "native", "island-helper", "target", "release", SIDECAR_EXE_NAME);
+}
+
 function getAppAssetPath(fileName) {
   return path.join(getAppRootPath(), "assets", fileName);
 }
@@ -60,6 +77,7 @@ module.exports = {
   getAppRootPath,
   getNativeHelperPath,
   getRuntimeDataPath,
+  getSidecarPath,
   getStartupLogPath,
   getUserDataPath
 };

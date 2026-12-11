@@ -79,8 +79,10 @@ function createNeteaseProvider(options = {}) {
   }
 
   return {
+    clearProcessState: processRuntime.clearProcessState,
     isRunning: processRuntime.isRunning,
     noteRunning: processRuntime.noteRunning,
+    setProcessState: processRuntime.setProcessState,
     getSnapshot,
     enrichMediaSnapshot,
     runWebCommand: processRuntime.runWebCommand,

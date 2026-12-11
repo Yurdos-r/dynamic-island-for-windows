@@ -17,6 +17,14 @@ function createMediaControlRouter(options = {}) {
   const neteaseProvider = options.neteaseProvider;
   const runtime = options.runtime;
   const pollSoon = typeof options.pollSoon === "function" ? options.pollSoon : () => {};
+  // With island-helper, media keys go through its media.key command and a failed
+  // SMTC command is final (the helper already fell back to media keys when there
+  // was no session), so no PowerShell is started for a click.
+  const powerShellFallback = options.powerShellFallback !== false;
+  const sendMediaKey =
+    typeof options.sendMediaKey === "function"
+      ? options.sendMediaKey
+      : (action) => runPowerShellJson(getMediaKeyControlScript(action));
 
   if (typeof runPowerShellJson !== "function") {
     throw new Error("runPowerShellJson is required to create media control router.");
@@ -28,7 +36,7 @@ function createMediaControlRouter(options = {}) {
   async function runNativeOrPowerShellControl(action, positionSeconds = 0) {
     const nativeResult = await nativeMediaSession.control(action, positionSeconds);
 
-    if (nativeResult.ok) {
+    if (nativeResult.ok || !powerShellFallback) {
       return nativeResult;
     }
 
@@ -223,7 +231,7 @@ function createMediaControlRouter(options = {}) {
     }
 
     if (shouldUseMediaKeyFirst) {
-      const keyResult = await runPowerShellJson(getMediaKeyControlScript(action));
+      const keyResult = await sendMediaKey(action);
       if (keyResult.ok) {
         neteaseProvider.nudgePlaybackAfterControl(action);
         pollSoon();
@@ -233,7 +241,7 @@ function createMediaControlRouter(options = {}) {
 
     const result = await runNativeOrPowerShellControl(action, positionSeconds);
     if (!result.ok && action !== "seek") {
-      const keyResult = await runPowerShellJson(getMediaKeyControlScript(action));
+      const keyResult = await sendMediaKey(action);
       if (keyResult.ok) {
         neteaseProvider.nudgePlaybackAfterControl(action);
         pollSoon();

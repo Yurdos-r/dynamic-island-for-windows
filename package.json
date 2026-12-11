@@ -14,15 +14,16 @@
     "url": "https://github.com/Yurdos-r/dynamic-island-for-windows/issues"
   },
   "scripts": {
-    "dev": "npm run build:main && concurrently -k \"vite --host 127.0.0.1\" \"wait-on tcp:5173 && electron . --dev-server=http://127.0.0.1:5173 --software-rendering\"",
-    "start": "npm run build && electron . --software-rendering",
+    "dev": "npm run build:native -- --optional && npm run build:main && concurrently -k \"vite --host 127.0.0.1\" \"wait-on tcp:5173 && electron . --dev-server=http://127.0.0.1:5173 --software-rendering\"",
+    "start": "npm run build && npm run build:native -- --optional && electron . --software-rendering",
     "build": "tsc --noEmit && vite build && npm run build:main",
     "build:main": "node scripts/build-main.mjs",
+    "build:native": "node scripts/build-native.mjs",
     "test": "vitest run",
     "check": "npm run test && npm run build",
-    "dist:portable": "npm run build && electron-builder --win portable",
-    "dist:installer": "npm run build && electron-builder --win nsis",
-    "dist:win": "npm run build && electron-builder --win",
+    "dist:portable": "npm run build && npm run build:native && electron-builder --win portable",
+    "dist:installer": "npm run build && npm run build:native && electron-builder --win nsis",
+    "dist:win": "npm run build && npm run build:native && electron-builder --win",
     "preview": "vite preview --host 127.0.0.1"
   },
   "dependencies": {
@@ -56,6 +57,12 @@
       "package.json",
       "LICENSE",
       "README.md"
+    ],
+    "extraResources": [
+      {
+        "from": "native/island-helper/target/release/island-helper.exe",
+        "to": "bin/island-helper.exe"
+      }
     ],
     "icon": "assets/app-icon.png",
     "asar": true,

@@ -54,3 +54,22 @@ describe("netease process runtime isRunning cache", () => {
     expect(runTextCommand).not.toHaveBeenCalled();
   });
 });
+
+describe("netease process runtime with pushed process state", () => {
+  it("answers from the helper's process topic without tasklist, and falls back when it goes away", async () => {
+    const { runtime, runTextCommand, advance } = createRuntime("INFO: No tasks are running");
+
+    runtime.setProcessState({ cloudmusic: true, exePath: "" });
+    advance(60000);
+    expect(await runtime.isRunning()).toBe(true);
+
+    runtime.setProcessState({ cloudmusic: false, exePath: "" });
+    advance(60000);
+    expect(await runtime.isRunning()).toBe(false);
+    expect(runTextCommand).not.toHaveBeenCalled();
+
+    runtime.clearProcessState();
+    expect(await runtime.isRunning()).toBe(false);
+    expect(runTextCommand).toHaveBeenCalledTimes(1);
+  });
+});

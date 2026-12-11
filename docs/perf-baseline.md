@@ -117,3 +117,30 @@ Per process, idle, 60 s:
 
 Spawns per minute: 233 → **62** (tasklist 200 → 11, plus one icacls at startup). The remaining ~50
 `powershell.exe` per minute are the privacy query, about one core of hidden CPU, which the sidecar removes.
+
+## After the island-helper sidecar (Phase 3) — 2026-12-11
+
+All native data now comes from one `island-helper.exe` (Rust, `native/island-helper/`): media session,
+clipboard, privacy, taskbar, GPU, disks, Caps/Num Lock and the `cloudmusic.exe` check. The four resident
+PowerShell helpers, the 1 s privacy query, koffi and tasklist are no longer used (they remain behind
+`ISLAND_LEGACY_HELPERS=1` until they are deleted). The helper is a GUI-subsystem exe, so no `conhost.exe`
+is attached to it.
+
+Packaged build, idle, default settings (top-center layout, system monitor on), `measure-usage.ps1`:
+
+| Process | 0.1.8 baseline | Now (120 s / 90 s runs) |
+|---|---:|---:|
+| Electron (all types), private | 564 MB | **178–193 MB** |
+| PowerShell helpers, private | 289 MB | — |
+| island-helper.exe, private / working set | — | **2.9 MB / 20 MB** |
+| conhost.exe | one per helper | — |
+| **Total private** | **862 MB** | **182–196 MB** |
+| **Total CPU (% of one core)** | **26 %** | **0.5–1.1 %** |
+| island-helper.exe CPU | — | 0.01–0.26 % |
+| Processes spawned per minute | **233** | **0** (startup: island-helper once, icacls once) |
+
+Checked on the running app: GPU and per-disk values reach the system card; a normal copy raises the
+clipboard prompt while a copy marked `ExcludeClipboardContentFromMonitorProcessing` is reported as
+excluded without its text being read or logged; killing `island-helper.exe` switches the clipboard to
+Electron polling and clears the privacy indicator, and the helper is back with every subscription
+1.2 s later; force-killing the Electron main process ends the helper at once (stdin EOF).

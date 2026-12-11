@@ -19,11 +19,16 @@ function createMediaController(options = {}) {
   const runTextCommand = options.runTextCommand || defaultRunTextCommand;
   const platform = options.platform || process.platform;
   const neteaseProvider = createNeteaseProvider({ logStartup, runTextCommand });
-  const nativeMediaSession = createNativeMediaSession({
-    logStartup,
-    platform,
-    pollInterval: MEDIA_POLL_INTERVAL
-  });
+  // island-helper supplies the media session and the cloudmusic.exe process
+  // state when it is available; otherwise the PowerShell helper and tasklist.
+  const nativeMediaSession =
+    options.nativeMediaSession ||
+    createNativeMediaSession({
+      logStartup,
+      platform,
+      pollInterval: MEDIA_POLL_INTERVAL
+    });
+  const processSource = options.processSource;
   const runtime = createMediaRuntime({ logStartup, emitSnapshot });
   const inflinkBridge = createInflinkBridge({
     logStartup,
@@ -56,7 +61,9 @@ function createMediaController(options = {}) {
     inflinkBridge,
     neteaseProvider,
     runtime,
-    pollSoon: polling.pollSoon
+    pollSoon: polling.pollSoon,
+    powerShellFallback: !options.nativeMediaSession,
+    sendMediaKey: typeof nativeMediaSession.sendMediaKey === "function" ? nativeMediaSession.sendMediaKey : undefined
   });
 
   function sendMediaSnapshot(snapshot) {
@@ -68,11 +75,17 @@ function createMediaController(options = {}) {
   }
 
   function start() {
+    processSource?.start(
+      (value) => neteaseProvider.setProcessState(value),
+      () => neteaseProvider.clearProcessState()
+    );
     polling.start();
   }
 
   function stop() {
     polling.stop();
+    processSource?.stop();
+    neteaseProvider.clearProcessState();
   }
 
   async function control(action, positionSeconds) {

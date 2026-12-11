@@ -1,12 +1,46 @@
+const fs = require("node:fs");
+const { getSidecarPath } = require("../app-paths");
 const { createMediaController } = require("../media");
 const { createClipboardMonitor } = require("../clipboard");
 const { createPrivacyMonitor } = require("../privacy");
 const { createNativeTaskbarWatch } = require("../native-taskbar");
 const { createSystemMonitor } = require("../system-monitor");
 const { createKeyboardLockMonitor } = require("../keyboard-lock");
+const { createSidecar } = require("../native/sidecar");
+const {
+  createSidecarClipboardListener,
+  createSidecarMediaSession,
+  createSidecarSystemProbe,
+  createSidecarTaskbarWatch,
+  createSidecarTopicSource
+} = require("../native/sidecar-sources");
+
+// One island-helper.exe serves every native data source. The PowerShell
+// helpers remain as a fallback (ISLAND_LEGACY_HELPERS=1, or no helper exe)
+// until they are removed.
+function createNativeSidecar(logStartup, env = process.env) {
+  if (process.platform !== "win32") {
+    return undefined;
+  }
+
+  if (env.ISLAND_LEGACY_HELPERS === "1") {
+    logStartup("native-helpers", { mode: "powershell", reason: "ISLAND_LEGACY_HELPERS" });
+    return undefined;
+  }
+
+  const exePath = getSidecarPath();
+  if (!fs.existsSync(exePath)) {
+    logStartup("native-helpers", { mode: "powershell", reason: "island-helper-missing", exePath });
+    return undefined;
+  }
+
+  logStartup("native-helpers", { mode: "island-helper", exePath });
+  return createSidecar({ exePath, logStartup });
+}
 
 function createIslandProviderOrchestrator(options = {}) {
   const logStartup = options.logStartup || (() => {});
+  const sidecar = options.sidecar === undefined ? createNativeSidecar(logStartup) : options.sidecar || undefined;
   const emitMediaSnapshot = options.emitMediaSnapshot || (() => {});
   const emitClipboardSnapshot = options.emitClipboardSnapshot || (() => {});
   const emitPrivacySnapshot = options.emitPrivacySnapshot || (() => {});
@@ -16,29 +50,41 @@ function createIslandProviderOrchestrator(options = {}) {
 
   const mediaController = createMediaController({
     logStartup,
-    emitSnapshot: emitMediaSnapshot
+    emitSnapshot: emitMediaSnapshot,
+    ...(sidecar && {
+      nativeMediaSession: createSidecarMediaSession({ sidecar, logStartup }),
+      processSource: createSidecarTopicSource(sidecar, "process")
+    })
   });
   const clipboardMonitor = createClipboardMonitor({
     logStartup,
-    emitSnapshot: emitClipboardSnapshot
+    emitSnapshot: emitClipboardSnapshot,
+    ...(sidecar && {
+      createNativeClipboardListener: (listenerOptions) => createSidecarClipboardListener({ ...listenerOptions, sidecar })
+    })
   });
   const privacyMonitor = createPrivacyMonitor({
     logStartup,
-    emitSnapshot: emitPrivacySnapshot
+    emitSnapshot: emitPrivacySnapshot,
+    ...(sidecar && { source: createSidecarTopicSource(sidecar, "privacy") })
   });
   const keyboardLockMonitor = createKeyboardLockMonitor({
     logStartup,
-    emitSnapshot: emitKeyboardLockSnapshot
+    emitSnapshot: emitKeyboardLockSnapshot,
+    ...(sidecar && { source: createSidecarTopicSource(sidecar, "keyboard") })
   });
   const systemMonitor = createSystemMonitor({
     logStartup,
-    emitSnapshot: emitSystemSnapshot
+    emitSnapshot: emitSystemSnapshot,
+    ...(sidecar && { probe: createSidecarSystemProbe({ sidecar }) })
   });
-  const taskbarWatch = createNativeTaskbarWatch({
-    logStartup,
-    pollInterval: options.taskbarPollInterval,
-    onUpdate: emitTaskbarSnapshot
-  });
+  const taskbarWatch = sidecar
+    ? createSidecarTaskbarWatch({ sidecar, onUpdate: emitTaskbarSnapshot })
+    : createNativeTaskbarWatch({
+        logStartup,
+        pollInterval: options.taskbarPollInterval,
+        onUpdate: emitTaskbarSnapshot
+      });
 
   function startMainProviders() {
     mediaController.start();
@@ -66,6 +112,7 @@ function createIslandProviderOrchestrator(options = {}) {
     keyboardLockMonitor.stop();
     systemMonitor.stop();
     taskbarWatch.stop();
+    sidecar?.stop();
   }
 
   return {
@@ -84,5 +131,6 @@ function createIslandProviderOrchestrator(options = {}) {
 }
 
 module.exports = {
-  createIslandProviderOrchestrator
+  createIslandProviderOrchestrator,
+  createNativeSidecar
 };

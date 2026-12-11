@@ -52,3 +52,49 @@ describe("keyboard lock monitor state", () => {
     expect(tracker.poll()).toEqual([{ key: "numLock", enabled: false, changedAt: 1300, initial: false }]);
   });
 });
+
+describe("keyboard lock monitor with an event source", () => {
+  function createSource() {
+    const source = {
+      onValue: undefined,
+      started: 0,
+      stopped: 0,
+      start(onValue) {
+        source.started += 1;
+        source.onValue = onValue;
+        return true;
+      },
+      stop() {
+        source.stopped += 1;
+      }
+    };
+    return source;
+  }
+
+  it("primes on the first value and emits only real toggles afterwards", () => {
+    const { createKeyboardLockMonitor } = require("../src/main/keyboard-lock");
+    const source = createSource();
+    const emitted = [];
+    const monitor = createKeyboardLockMonitor({
+      platform: "win32",
+      source,
+      now: () => 5,
+      emitSnapshot: (snapshot) => emitted.push(snapshot)
+    });
+
+    expect(monitor.start()).toBe(true);
+    expect(monitor.start()).toBe(true);
+    expect(source.started).toBe(1);
+
+    source.onValue({ capsLock: false, numLock: true });
+    expect(emitted).toEqual([]);
+
+    source.onValue({ capsLock: true, numLock: true });
+    // A helper restart re-sends the same state: no hint.
+    source.onValue({ capsLock: true, numLock: true });
+    expect(emitted).toEqual([{ key: "capsLock", enabled: true, changedAt: 5, initial: false }]);
+
+    monitor.stop();
+    expect(source.stopped).toBe(1);
+  });
+});

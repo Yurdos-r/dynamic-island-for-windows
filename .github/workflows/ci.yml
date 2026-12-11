@@ -16,6 +16,22 @@ jobs:
           node-version: 24
           cache: npm
 
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: native/island-helper
+
+      - name: Check native helper formatting
+        working-directory: native/island-helper
+        run: cargo fmt --check
+
+      - name: Test native helper
+        working-directory: native/island-helper
+        run: cargo test --locked
+
+      # Built before npm test so tests/sidecar.test.ts also runs against the real exe.
+      - name: Build native helper
+        run: node scripts/build-native.mjs
+
       - name: Install dependencies
         run: npm ci
 

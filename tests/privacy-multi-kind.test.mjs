@@ -44,3 +44,41 @@ describe("privacy multi-kind display", () => {
     expect(getPrivacyDetailTextForState(state)).toBe("摄像头：Zoom / 麦克风：OBS");
   });
 });
+
+describe("privacy monitor with an event source", () => {
+  it("normalizes pushed values, dedupes them, and clears the indicator when the source goes down", () => {
+    const { createPrivacyMonitor } = require("../src/main/privacy");
+    let onValue;
+    let onDown;
+    const source = {
+      start: (value, down) => {
+        onValue = value;
+        onDown = down;
+        return true;
+      },
+      stop: () => {}
+    };
+    const emitted = [];
+    const runPowerShellJson = () => {
+      throw new Error("must not poll PowerShell");
+    };
+    const monitor = createPrivacyMonitor({ source, runPowerShellJson, emitSnapshot: (snapshot) => emitted.push(snapshot) });
+
+    monitor.start();
+    const camera = {
+      available: true,
+      active: true,
+      activeKinds: ["camera"],
+      items: [{ kind: "camera", app: "C:\\Apps\\WindowsCamera.exe", startedAt: 1 }]
+    };
+    onValue(camera);
+    onValue(camera);
+    expect(emitted).toHaveLength(1);
+    expect(emitted[0]).toMatchObject({ active: true, kind: "camera", apps: [{ displayName: "WindowsCamera.exe" }] });
+
+    onDown();
+    expect(emitted).toHaveLength(2);
+    expect(emitted[1]).toMatchObject({ available: false, active: false, kind: "none" });
+    monitor.stop();
+  });
+});

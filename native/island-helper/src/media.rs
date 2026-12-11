@@ -185,6 +185,24 @@ fn key_input(vk: u16, flags: KEYBD_EVENT_FLAGS) -> INPUT {
     }
 }
 
+/// Sends the media key for `action` and returns the result line, or `None`
+/// when the action has no media key (`seek`). Blocks for ~36 ms (key down/up).
+pub fn media_key_line(id: &Value, action: &str) -> Option<String> {
+    let vk = media_key_code(action)?;
+    let ok = send_media_key(vk);
+    let mut extra = vec![
+        ("action", json!(action)),
+        ("available", json!(true)),
+        ("active", json!(true)),
+        ("transport", json!("media-key")),
+        ("updatedAt", json!(now_ms())),
+    ];
+    if !ok {
+        extra.push(("error", json!("SendInput failed")));
+    }
+    Some(result_line(id, ok, &extra))
+}
+
 fn send_media_key(vk: u16) -> bool {
     let size = std::mem::size_of::<INPUT>() as i32;
     let down = unsafe { SendInput(&[key_input(vk, KEYBD_EVENT_FLAGS(0))], size) };
@@ -483,22 +501,8 @@ impl Worker {
         let session = self.manager.as_ref().and_then(|m| m.GetCurrentSession().ok());
         let Some(session) = session else {
             // No session: toggle/prev/next fall back to the media keys.
-            let line = match media_key_code(action) {
-                Some(vk) => {
-                    let ok = send_media_key(vk);
-                    let mut extra = vec![
-                        ("action", json!(action)),
-                        ("available", json!(true)),
-                        ("active", json!(true)),
-                        ("transport", json!("media-key")),
-                        ("updatedAt", json!(now_ms())),
-                    ];
-                    if !ok {
-                        extra.push(("error", json!("SendInput failed")));
-                    }
-                    result_line(&id, ok, &extra)
-                }
-                None => result_line(
+            let line = media_key_line(&id, action).unwrap_or_else(|| {
+                result_line(
                     &id,
                     false,
                     &[
@@ -509,8 +513,8 @@ impl Worker {
                         ("error", json!("No active media session.")),
                         ("updatedAt", json!(now_ms())),
                     ],
-                ),
-            };
+                )
+            });
             hub().send_line(line);
             return;
         };

@@ -100,15 +100,54 @@ function createKeyboardLockMonitor(options = {}) {
   const pollInterval = Math.max(50, Number(options.pollInterval || KEYBOARD_LOCK_POLL_INTERVAL_MS));
   const now = typeof options.now === "function" ? options.now : Date.now;
   const getKeyStateFactory = typeof options.getKeyStateFactory === "function" ? options.getKeyStateFactory : createNativeGetKeyState;
+  // An event source (island-helper's keyboard topic, { capsLock, numLock } on
+  // change) replaces the koffi GetKeyState poll: { start(onValue, onDown), stop() }.
+  const source = options.source;
   let getKeyState;
   let tracker;
   let timer;
+  let sourceStarted = false;
 
   function stop() {
     if (timer) {
       clearInterval(timer);
       timer = undefined;
     }
+
+    if (sourceStarted) {
+      sourceStarted = false;
+      source.stop();
+    }
+  }
+
+  function startFromSource() {
+    if (sourceStarted) {
+      return true;
+    }
+
+    sourceStarted = true;
+    let latest = {};
+    const sourceTracker = createKeyboardLockStateTracker({ readLockState: (key) => Boolean(latest[key]), now });
+    let primed = false;
+
+    source.start((value) => {
+      latest = value || {};
+      if (!primed) {
+        primed = true;
+        const initialSnapshots = sourceTracker.prime();
+        logStartup("keyboard-lock-status", {
+          available: true,
+          capsLock: initialSnapshots.find((snapshot) => snapshot.key === "capsLock")?.enabled,
+          numLock: initialSnapshots.find((snapshot) => snapshot.key === "numLock")?.enabled
+        });
+        return;
+      }
+
+      // After a helper restart the forced state is compared with the last one,
+      // so only real toggles become hints.
+      sourceTracker.poll().forEach(emitSnapshot);
+    });
+    return true;
   }
 
   function readLockState(key) {
@@ -131,6 +170,10 @@ function createKeyboardLockMonitor(options = {}) {
     if (platform !== "win32") {
       logStartup("keyboard-lock-unavailable", { reason: "unsupported-platform", platform });
       return false;
+    }
+
+    if (source) {
+      return startFromSource();
     }
 
     try {

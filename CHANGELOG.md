@@ -21,9 +21,18 @@
   0.6.0 plugin, 10 s of playback costs 1 command request and 5 snapshots instead of 45 and 13. The app no longer
   reads `snapshot.json` while HTTP snapshots are arriving, and only polls for file results while a command is
   pending.
+- All native data now comes from one event-driven helper, `island-helper.exe` (Rust, in
+  `native/island-helper/`), instead of four resident PowerShell processes, a `powershell.exe` started every
+  second for the privacy indicator, `tasklist.exe` for NetEase, and koffi for Caps/Num Lock. Idle, the app
+  now starts no processes at all (was 233 per minute); total private memory is about 190 MB (was 862 MB)
+  and CPU about 1 % of one core (was 26 %).
 
 ### Changed
 
+- The packaged app ships `resources/bin/island-helper.exe`; `npm run dist:*` builds it with cargo
+  (`npm run build:native`). If it is missing, or with `ISLAND_LEGACY_HELPERS=1`, the app uses the
+  PowerShell helpers as before. If the helper exits, it is restarted with backoff and the clipboard uses
+  Electron polling in the meantime.
 - BetterNCM bridge plugin 0.6.0. Older plugins keep working; they just poll as before.
 - The bridge token is regenerated on every launch.
 - The main process and preload are bundled with esbuild into `dist-electron/`; the preload imports the shared IPC
@@ -31,6 +40,14 @@
 
 ### Fixed
 
+- Microphone and camera use are detected again on current Windows 11 builds (verified on 26300), which no
+  longer record them in the ConsentStore registry keys the old PowerShell query read. The helper watches
+  active audio capture sessions and the camera's sensor activity instead; location still uses the registry.
+- Clipboard content that password managers mark as excluded from monitoring
+  (`ExcludeClipboardContentFromMonitorProcessing`, `CanIncludeInClipboardHistory` = 0) is no longer read or
+  offered as a clipboard prompt.
+- NetEase Cloud Music play/pause/next without the bridge no longer starts a PowerShell per click to send the
+  media key.
 - The app no longer creates `C:\betterncm` on machines without BetterNCM. It uses BetterNCM's data directory
   (`BETTERNCM_PROFILE`, default `C:\betterncm`) only when it exists, and restricts the bridge folder to the current
   user and SYSTEM.
@@ -39,7 +56,8 @@
 ### Tooling
 
 - `scripts/measure-usage.ps1` and `ISLAND_COUNT_SPAWNS=1` for measuring memory, CPU, and spawned processes.
-- GitHub Actions CI on Windows.
+- GitHub Actions CI on Windows, including `cargo fmt --check`, `cargo test` and the helper build; the JS
+  tests then also run against the real `island-helper.exe`.
 
 ## 0.1.8 - 2026-07-05
 

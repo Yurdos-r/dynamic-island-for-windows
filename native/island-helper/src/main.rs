@@ -8,6 +8,11 @@
 //! - media: owns the SMTC (WinRT) objects;
 //! - privacy: MTA thread; waits on RegNotifyChangeKeyValue and on the
 //!   microphone (WASAPI) / camera (MF sensor activity) callbacks' signal.
+//!
+//! Built for the Windows GUI subsystem so Windows does not attach a console
+//! host (conhost.exe, ~8 MB) to it. The app passes stdio as pipes, which work
+//! the same; run from a terminal, it prints nothing.
+#![cfg_attr(not(test), windows_subsystem = "windows")]
 
 mod clipboard;
 mod disk;
@@ -130,6 +135,15 @@ fn handle_line(line: &str) {
             } else {
                 media::send(media::MediaEvent::Control { id, action, position });
             }
+        }
+        Command::MediaKey { id, action } => {
+            // SendInput holds the key for ~36 ms; keep the command reader free.
+            std::thread::spawn(move || {
+                let line = media::media_key_line(&id, &action).unwrap_or_else(|| {
+                    result_line(&id, false, &[("action", json!(action)), ("error", json!("unsupported media key"))])
+                });
+                hub().send_line(line);
+            });
         }
         Command::Ping { id } => hub().send_line(result_line(&id, true, &[("pong", json!(true))])),
         Command::Unknown { id, cmd } => {

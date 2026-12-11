@@ -26,6 +26,12 @@ pub enum Command {
         /// Raw `positionSeconds` field (parsed lazily, only `seek` needs it).
         position: Option<Value>,
     },
+    /// Sends a media key (toggle-play / previous-track / next-track) without
+    /// looking at the SMTC session first.
+    MediaKey {
+        id: Value,
+        action: String,
+    },
     Ping {
         id: Value,
     },
@@ -51,6 +57,9 @@ pub fn parse_command(line: &str) -> Result<Command, String> {
             action: obj.get("action").and_then(Value::as_str).unwrap_or("").to_string(),
             position: obj.get("positionSeconds").cloned(),
         },
+        "media.key" => {
+            Command::MediaKey { id, action: obj.get("action").and_then(Value::as_str).unwrap_or("").to_string() }
+        }
         "ping" => Command::Ping { id },
         _ => Command::Unknown { id, cmd },
     })
@@ -168,6 +177,14 @@ mod tests {
         assert_eq!(cmd, Command::MediaControl { id: json!(7), action: "seek".into(), position: Some(json!(12.5)) });
         let cmd = parse_command(r#"{"id":8,"cmd":"media.control","action":"toggle-play"}"#).unwrap();
         assert_eq!(cmd, Command::MediaControl { id: json!(8), action: "toggle-play".into(), position: None });
+    }
+
+    #[test]
+    fn parses_media_key() {
+        let cmd = parse_command(r#"{"id":9,"cmd":"media.key","action":"next-track"}"#).unwrap();
+        assert_eq!(cmd, Command::MediaKey { id: json!(9), action: "next-track".into() });
+        let cmd = parse_command(r#"{"id":10,"cmd":"media.key"}"#).unwrap();
+        assert_eq!(cmd, Command::MediaKey { id: json!(10), action: String::new() });
     }
 
     #[test]

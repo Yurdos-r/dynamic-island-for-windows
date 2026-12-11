@@ -25,6 +25,14 @@ cargo test                 # pure logic: protocol, privacy (merge, tracker, back
 cargo test --release -- --ignored --nocapture   # live diagnostics: PDH instances, SMTC sessions
 ```
 
+The exe uses the Windows GUI subsystem (`windows_subsystem = "windows"`), so no
+console host is attached when the app starts it. It still speaks over the
+stdio pipes it is given; started from a terminal it prints nothing. Piping
+into it (`'{"id":1,"cmd":"ping"}' | .\island-helper.exe`) shows the `hello`
+line, but it exits as soon as stdin closes, usually before answering. For a
+longer session use `createSidecar` from `src/main/native/sidecar.ts`, as the
+last test in `tests/sidecar.test.ts` does.
+
 ## Process model
 
 | thread  | role |
@@ -60,6 +68,7 @@ JSON Lines over stdio, UTF-8, one object per line.
 | `{"id":1,"cmd":"subscribe","topics":["media","gpu"]}` | `{"t":"result","id":1,"ok":true}`, then the **current state of each topic** (forced, even if unchanged). Unknown names come back as `"unknownTopics":[...]` (still `ok:true`). |
 | `{"id":2,"cmd":"unsubscribe","topics":["gpu"]}` | `{"t":"result","id":2,"ok":true}`; the topic's timers/hooks/listeners stop. |
 | `{"id":3,"cmd":"media.control","action":"toggle-play"\|"previous-track"\|"next-track"\|"seek","positionSeconds":42}` | see [media.control](#mediacontrol) |
+| `{"id":5,"cmd":"media.key","action":"toggle-play"\|"previous-track"\|"next-track"}` | sends the media key straight away (no SMTC lookup): `{"t":"result","id":5,"ok":true,"action":"toggle-play","available":true,"active":true,"transport":"media-key"}`; other actions answer `ok:false`. The app uses it for NetEase Cloud Music, which reacts to media keys more reliably than to SMTC commands. |
 | `{"id":4,"cmd":"ping"}` | `{"t":"result","id":4,"ok":true,"pong":true}` |
 | anything else | `{"t":"result","id":..,"ok":false,"error":"unknown command: ..."}` |
 

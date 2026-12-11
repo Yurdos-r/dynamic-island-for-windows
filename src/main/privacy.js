@@ -116,6 +116,10 @@ function createPrivacyMonitor(options = {}) {
   const logStartup = typeof options.logStartup === "function" ? options.logStartup : () => {};
   const emitSnapshot = typeof options.emitSnapshot === "function" ? options.emitSnapshot : () => {};
   const runPowerShellJson = options.runPowerShellJson || defaultRunPowerShellJson;
+  // An event source (island-helper's privacy topic) replaces the 1 s PowerShell
+  // poll: { start(onValue, onDown), stop() }.
+  const source = options.source;
+  let sourceStarted = false;
   let pollTimer;
   let pollInFlight = false;
   let lastPayload = "";
@@ -154,6 +158,18 @@ function createPrivacyMonitor(options = {}) {
   }
 
   function start() {
+    if (source) {
+      if (!sourceStarted) {
+        sourceStarted = true;
+        source.start(
+          (rawSnapshot) => sendPrivacySnapshot(normalizePrivacySnapshot(rawSnapshot)),
+          // Helper gone: clear the indicators rather than leave them stuck on.
+          () => sendPrivacySnapshot(normalizePrivacySnapshot({ available: false }))
+        );
+      }
+      return;
+    }
+
     if (pollTimer) {
       return;
     }
@@ -165,6 +181,11 @@ function createPrivacyMonitor(options = {}) {
   }
 
   function stop() {
+    if (sourceStarted) {
+      sourceStarted = false;
+      source.stop();
+    }
+
     if (pollTimer) {
       clearInterval(pollTimer);
       pollTimer = undefined;
