@@ -1,10 +1,8 @@
-// Adapters that give each provider the same interface its PowerShell helper
-// wrapper had, backed by island-helper topics instead. The providers keep their
-// normalizers, dedupe and fallback logic; only the data source changes.
+// Adapters from island-helper topics to what each provider consumes. The
+// providers keep their normalizers, dedupe and fallback logic.
 //
-// Unlike the PowerShell helpers, which printed on every poll, the sidecar only
-// emits when a value changes. Snapshots therefore never go stale by age here:
-// they are dropped when the helper goes down (onDown) instead.
+// The helper only emits when a value changes, so snapshots never go stale by
+// age here: they are dropped when the helper goes down (onDown) instead.
 import type { Sidecar, SidecarResult, SidecarTopic, SidecarValue } from "./sidecar";
 
 type LogStartup = (event: string, details?: unknown) => void;
@@ -39,7 +37,7 @@ interface ClipboardListenerOptions {
   readyTimeoutMs?: number;
 }
 
-/** Drop-in for createNativeClipboardListener (native-clipboard.js). */
+/** Clipboard listener for clipboard.js: onText per copy, onReady/onUnavailable as the helper comes and goes. */
 export function createSidecarClipboardListener(options: ClipboardListenerOptions) {
   const logStartup = options.logStartup ?? (() => {});
   const onText = options.onText ?? (() => {});
@@ -144,7 +142,7 @@ export function normalizeTaskbarValue(value: SidecarValue, now = Date.now()): Ta
   };
 }
 
-/** Drop-in for createNativeTaskbarWatch (native-taskbar.js). */
+/** The taskbar's icon area and visibility, for the window layout. */
 export function createSidecarTaskbarWatch(options: { sidecar: Sidecar; onUpdate?: (snapshot: TaskbarSnapshot) => void }) {
   const sidecar = options.sidecar;
   const onUpdate = options.onUpdate ?? (() => {});
@@ -182,7 +180,7 @@ export function createSidecarTaskbarWatch(options: { sidecar: Sidecar; onUpdate?
   };
 }
 
-/** Drop-in for createNativeSystemProbe (native-system.js): GPU and fixed-disk metrics. */
+/** GPU and fixed-disk metrics for system-monitor.js. */
 export function createSidecarSystemProbe(options: { sidecar: Sidecar }) {
   const gpu = createSidecarTopicSource(options.sidecar, "gpu");
   const disk = createSidecarTopicSource(options.sidecar, "disk");
@@ -233,9 +231,8 @@ function toMediaControlResult(result: SidecarResult, action: string, transport: 
 }
 
 /**
- * Drop-in for createNativeMediaSession (native-media.js), plus sendMediaKey for
- * the media-key path that used to start a PowerShell per click, and onChange,
- * which lets the media pipeline run on events instead of a 300 ms poll.
+ * The system media session (SMTC) for the media pipeline: snapshot, controls,
+ * media keys, and onChange, which drives the pipeline's updates.
  */
 export function createSidecarMediaSession(options: { sidecar: Sidecar; logStartup?: LogStartup }) {
   const sidecar = options.sidecar;
@@ -276,8 +273,7 @@ export function createSidecarMediaSession(options: { sidecar: Sidecar; logStartu
 
   function getSnapshot() {
     if (!lastSnapshot) {
-      // nativeUnavailable keeps media-source-query from falling back to a
-      // PowerShell query while the helper starts or restarts.
+      // Not ready yet (starting or restarting): no system media for now.
       return {
         available: false,
         active: false,

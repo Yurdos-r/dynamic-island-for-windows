@@ -26,15 +26,13 @@ function createOrchestrator(overrides = {}) {
     nativeMediaSession,
     queryMediaSnapshot,
     sendMediaSnapshot: (snapshot) => sent.push(snapshot),
-    pollInterval: 300,
-    eventDriven: true,
     bridgeSnapshotMaxAgeMs: 8000,
     ...overrides
   };
   return { polling: createMediaPollingOrchestrator(options), queryMediaSnapshot, inflinkBridge, sent };
 }
 
-describe("media updates in event mode", () => {
+describe("media updates", () => {
   it("runs once at start and then only when asked", async () => {
     vi.useFakeTimers();
     const { polling, queryMediaSnapshot } = createOrchestrator();
@@ -48,16 +46,6 @@ describe("media updates in event mode", () => {
     polling.requestPoll();
     await vi.advanceTimersByTimeAsync(0);
     expect(queryMediaSnapshot).toHaveBeenCalledTimes(2);
-    polling.stop();
-  });
-
-  it("still polls every interval in legacy mode", async () => {
-    vi.useFakeTimers();
-    const { polling, queryMediaSnapshot } = createOrchestrator({ eventDriven: false });
-
-    polling.start();
-    await vi.advanceTimersByTimeAsync(3000);
-    expect(queryMediaSnapshot).toHaveBeenCalledTimes(11);
     polling.stop();
   });
 

@@ -14,8 +14,8 @@ const shared = {
   target: "node22",
   sourcemap: true,
   logLevel: "info",
-  // electron is provided by the runtime; koffi ships a native .node binary.
-  external: ["electron", "koffi"]
+  // electron is provided by the runtime.
+  external: ["electron"]
 };
 
 const configs = [

@@ -2,7 +2,6 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { clipboard } = require("electron");
 const { getUserDataPath } = require("./app-paths");
-const { createNativeClipboardListener } = require("./native-clipboard");
 
 const CLIPBOARD_FALLBACK_POLL_INTERVAL = 750;
 const CLIPBOARD_HISTORY_FILE_NAME = "clipboard-history.json";
@@ -132,7 +131,8 @@ function createClipboardMonitor(options = {}) {
   const clipboardApi = options.clipboardApi || clipboard;
   const historyPath = getClipboardHistoryPath(options.historyPath);
   const platform = options.platform || process.platform;
-  const nativeClipboardListenerFactory = options.createNativeClipboardListener || createNativeClipboardListener;
+  // island-helper's clipboard listener; without it the clipboard is polled.
+  const nativeClipboardListenerFactory = options.createNativeClipboardListener;
   let pollTimer;
   let nativeListener;
   let historyLoaded = false;
@@ -281,7 +281,7 @@ function createClipboardMonitor(options = {}) {
     emitInitialSnapshot();
     lastText = normalizeClipboardText(clipboardApi.readText());
 
-    if (platform === "win32") {
+    if (platform === "win32" && typeof nativeClipboardListenerFactory === "function") {
       nativeListener = nativeClipboardListenerFactory({
         logStartup,
         onText: handleIncomingText,

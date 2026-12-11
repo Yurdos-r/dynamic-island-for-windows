@@ -3,52 +3,29 @@ const {
   isCloudMusicMediaSnapshot,
   isInflinkBridgeSnapshot
 } = require("./media-normalizer");
-const {
-  getMediaControlScript,
-  getMediaKeyControlScript
-} = require("./windows-media-scripts");
 
+// Routes a control to the BetterNCM bridge, NetEase's --webcmd, or the system
+// media session (island-helper's media.control / media.key).
 function createMediaControlRouter(options = {}) {
   const platform = options.platform || process.platform;
   const logStartup = typeof options.logStartup === "function" ? options.logStartup : () => {};
-  const runPowerShellJson = options.runPowerShellJson;
   const nativeMediaSession = options.nativeMediaSession;
   const inflinkBridge = options.inflinkBridge;
   const neteaseProvider = options.neteaseProvider;
   const runtime = options.runtime;
   const pollSoon = typeof options.pollSoon === "function" ? options.pollSoon : () => {};
-  // With island-helper, media keys go through its media.key command and a failed
-  // SMTC command is final (the helper already fell back to media keys when there
-  // was no session), so no PowerShell is started for a click.
-  const powerShellFallback = options.powerShellFallback !== false;
-  const sendMediaKey =
-    typeof options.sendMediaKey === "function"
-      ? options.sendMediaKey
-      : (action) => runPowerShellJson(getMediaKeyControlScript(action));
 
-  if (typeof runPowerShellJson !== "function") {
-    throw new Error("runPowerShellJson is required to create media control router.");
-  }
   if (!nativeMediaSession || !inflinkBridge || !neteaseProvider || !runtime) {
     throw new Error("native media, inflink bridge, netease provider, and runtime are required to create media control router.");
   }
 
-  async function runNativeOrPowerShellControl(action, positionSeconds = 0) {
-    const nativeResult = await nativeMediaSession.control(action, positionSeconds);
+  // island-helper already falls back to media keys when there is no session.
+  function runMediaSessionControl(action, positionSeconds = 0) {
+    return nativeMediaSession.control(action, positionSeconds);
+  }
 
-    if (nativeResult.ok || !powerShellFallback) {
-      return nativeResult;
-    }
-
-    const fallbackResult = await runPowerShellJson(getMediaControlScript(action, positionSeconds));
-    if (fallbackResult.ok) {
-      logStartup("native-media-control-fallback-ok", {
-        action,
-        nativeError: nativeResult.error || ""
-      });
-    }
-
-    return fallbackResult.ok ? fallbackResult : nativeResult;
+  function sendMediaKey(action) {
+    return nativeMediaSession.sendMediaKey(action);
   }
 
   async function control(action, positionSeconds) {
@@ -108,7 +85,7 @@ function createMediaControlRouter(options = {}) {
           };
         }
 
-        const mediaSessionResult = await runNativeOrPowerShellControl(action, seekSeconds);
+        const mediaSessionResult = await runMediaSessionControl(action, seekSeconds);
 
         if (mediaSessionResult.ok) {
           neteaseProvider.setPlaybackPosition(seekSeconds);
@@ -144,7 +121,7 @@ function createMediaControlRouter(options = {}) {
         };
       }
 
-      const mediaSessionResult = await runNativeOrPowerShellControl(action, seekSeconds);
+      const mediaSessionResult = await runMediaSessionControl(action, seekSeconds);
 
       if (mediaSessionResult.ok) {
         pollSoon(350);
@@ -239,7 +216,7 @@ function createMediaControlRouter(options = {}) {
       }
     }
 
-    const result = await runNativeOrPowerShellControl(action, positionSeconds);
+    const result = await runMediaSessionControl(action, positionSeconds);
     if (!result.ok && action !== "seek") {
       const keyResult = await sendMediaKey(action);
       if (keyResult.ok) {
@@ -255,7 +232,7 @@ function createMediaControlRouter(options = {}) {
 
   return {
     control,
-    runNativeOrPowerShellControl
+    runMediaSessionControl
   };
 }
 

@@ -59,10 +59,7 @@ describe("privacy monitor with an event source", () => {
       stop: () => {}
     };
     const emitted = [];
-    const runPowerShellJson = () => {
-      throw new Error("must not poll PowerShell");
-    };
-    const monitor = createPrivacyMonitor({ source, runPowerShellJson, emitSnapshot: (snapshot) => emitted.push(snapshot) });
+    const monitor = createPrivacyMonitor({ source, emitSnapshot: (snapshot) => emitted.push(snapshot) });
 
     monitor.start();
     const camera = {

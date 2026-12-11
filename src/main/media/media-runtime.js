@@ -2,12 +2,10 @@ function createMediaRuntime(options = {}) {
   const logStartup = typeof options.logStartup === "function" ? options.logStartup : () => {};
   const emitSnapshot = typeof options.emitSnapshot === "function" ? options.emitSnapshot : () => {};
   const state = {
-    pollTimer: undefined,
     pollInFlight: false,
     lastPayload: "",
     lastLogKey: "",
-    lastActiveSnapshot: undefined,
-    fallbackMediaQueryLogged: false
+    lastActiveSnapshot: undefined
   };
 
   function sendMediaSnapshot(snapshot) {

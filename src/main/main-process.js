@@ -10,7 +10,7 @@ const { createStartupLogger } = require("./logger");
 const { applyStartupEnabled, readStartupEnabled } = require("./startup-settings");
 const { IPC_CHANNELS } = require("../shared/island-contracts");
 const { createIslandWindowManager } = require("./window/island-window-manager");
-const { ISLAND_STATE_NAMES, TASKBAR_POLL_INTERVAL_MS } = require("./window/window-config");
+const { ISLAND_STATE_NAMES } = require("./window/window-config");
 const { DEFAULT_SETTINGS, VALID_LAYOUTS, readUiSettings, writeUiSettings } = require("./settings-store");
 
 const FORCE_SOFTWARE_RENDERING = process.argv.includes("--software-rendering");
@@ -157,7 +157,6 @@ if (!hasSingleInstanceLock) {
 
     providers = createIslandProviderOrchestrator({
       logStartup,
-      taskbarPollInterval: TASKBAR_POLL_INTERVAL_MS,
       emitMediaSnapshot: (snapshot) => windowManager?.handleMediaSnapshot(snapshot),
       emitClipboardSnapshot: (snapshot) => windowManager?.handleClipboardSnapshot(snapshot),
       emitKeyboardLockSnapshot: (snapshot) => windowManager?.handleKeyboardLockSnapshot(snapshot),

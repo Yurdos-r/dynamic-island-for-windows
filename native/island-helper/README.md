@@ -1,9 +1,9 @@
 # island-helper
 
-One event-driven native sidecar for Dynamic Island for Windows. It replaces the
+One event-driven native sidecar for Dynamic Island for Windows. It replaced the
 four resident PowerShell helpers (`src/main/native-*-helper.ps1`), the 1 s
-`powershell.exe` privacy poll in `src/main/privacy.js`, and the `tasklist.exe`
-probe in `src/main/netease/process-webcmd.js`.
+`powershell.exe` privacy poll, the `tasklist.exe` probe for NetEase and koffi's
+`GetKeyState`; those are gone. The app's client is `src/main/native/sidecar.ts`.
 
 - Rust, `windows` 0.61 (WinRT + Win32), `serde_json`. No runtime, no .NET.
 - Release exe ≈ 355 KB (LTO, `opt-level = "s"`, `panic = "abort"`, stripped).
@@ -254,7 +254,7 @@ hook.
 
 ### `taskbar`
 
-Same output as `native-taskbar-helper.ps1`:
+Same output as the old `native-taskbar-helper.ps1`:
 
 ```jsonc
 {"left":552,"right":728,"top":912,"bottom":953,"width":176,"visible":true}   // ReBarWindow32 in Shell_TrayWnd

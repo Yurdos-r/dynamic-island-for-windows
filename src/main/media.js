@@ -1,6 +1,5 @@
-const { runPowerShellJson: defaultRunPowerShellJson, runTextCommand: defaultRunTextCommand } = require("./commands");
+const { runTextCommand: defaultRunTextCommand } = require("./commands");
 const { createInflinkBridge } = require("./inflink-bridge");
-const { createNativeMediaSession } = require("./native-media");
 const { createNeteaseProvider } = require("./netease");
 const { normalizeMediaSnapshot } = require("./media/media-normalizer");
 const { createMediaControlRouter } = require("./media/media-control-router");
@@ -11,59 +10,60 @@ const { createFileChangeWatcher } = require("./media/file-change-watcher");
 const { FILE_SNAPSHOT_NAME, SNAPSHOT_MAX_AGE_MS } = require("./inflink/bridge-contract");
 const { MEDIA_CONTROL_ACTION_SET } = require("../shared/island-contracts");
 
-// Legacy (PowerShell helper) mode only; with island-helper the snapshot is
-// recomputed when a source changes.
-const MEDIA_POLL_INTERVAL = 300;
 // While cloudmusic.exe runs, NetEase's cache entries age out on a clock, not on
 // a file write, so the snapshot is also refreshed this often.
 const NETEASE_REFRESH_INTERVAL_MS = 5000;
 const MEDIA_CONTROL_ACTIONS = MEDIA_CONTROL_ACTION_SET;
 
+// Stands in for island-helper's media session when the helper is not available
+// (not Windows, or the exe is missing): no system media, the bridge still works.
+function createUnavailableMediaSession() {
+  const unavailable = (action) =>
+    Promise.resolve({
+      ok: false,
+      available: false,
+      active: false,
+      action,
+      transport: "native-gsmtc-helper",
+      error: "island-helper is not available."
+    });
+
+  return {
+    start: () => false,
+    stop() {},
+    onChange() {},
+    getSnapshot: () => ({ available: false, active: false, nativeUnavailable: true, source: "windows-media-session" }),
+    control: unavailable,
+    sendMediaKey: unavailable,
+    ready: false
+  };
+}
+
+// Merges the system media session, the BetterNCM bridge and NetEase's cache
+// into one snapshot. It is recomputed when one of them changes; see
+// media/media-polling-orchestrator.js.
 function createMediaController(options = {}) {
   const logStartup = typeof options.logStartup === "function" ? options.logStartup : () => {};
   const emitSnapshot = typeof options.emitSnapshot === "function" ? options.emitSnapshot : () => {};
-  const runPowerShellJson = options.runPowerShellJson || defaultRunPowerShellJson;
   const runTextCommand = options.runTextCommand || defaultRunTextCommand;
   const platform = options.platform || process.platform;
-  const neteaseProvider = createNeteaseProvider({
-    logStartup,
-    runTextCommand,
-    processStatePushed: Boolean(options.processSource)
-  });
-  // island-helper supplies the media session and the cloudmusic.exe process
-  // state when it is available; otherwise the PowerShell helper and tasklist.
-  const nativeMediaSession =
-    options.nativeMediaSession ||
-    createNativeMediaSession({
-      logStartup,
-      platform,
-      pollInterval: MEDIA_POLL_INTERVAL
-    });
+  const neteaseProvider = createNeteaseProvider({ logStartup, runTextCommand });
+  // island-helper's media topic and its cloudmusic.exe process state.
+  const nativeMediaSession = options.nativeMediaSession || createUnavailableMediaSession();
   const processSource = options.processSource;
-  const usesHelper = Boolean(options.nativeMediaSession);
-  const eventDriven = usesHelper && typeof nativeMediaSession.onChange === "function";
   const runtime = createMediaRuntime({ logStartup, emitSnapshot });
   const inflinkBridge = createInflinkBridge({
     logStartup,
-    onSnapshot: (snapshot) => {
-      if (eventDriven) {
-        // Merge with the other sources: an inactive bridge snapshot must not
-        // hide another player that is still playing.
-        polling.requestPoll();
-        return;
-      }
-      sendMediaSnapshot(normalizeMediaSnapshot(snapshot));
-    }
+    // Merge with the other sources: an inactive bridge snapshot must not hide
+    // another player that is still playing.
+    onSnapshot: () => polling.requestPoll()
   });
   const sourceQuery = createMediaSourceQuery({
     platform,
-    logStartup,
-    runPowerShellJson,
     nativeMediaSession,
     inflinkBridge,
     neteaseProvider,
-    runtime,
-    powerShellFallback: !usesHelper
+    runtime
   });
   const polling = createMediaPollingOrchestrator({
     runtime,
@@ -71,8 +71,6 @@ function createMediaController(options = {}) {
     nativeMediaSession,
     queryMediaSnapshot: sourceQuery.queryMediaSnapshot,
     sendMediaSnapshot,
-    pollInterval: MEDIA_POLL_INTERVAL,
-    eventDriven,
     bridgeSnapshotMaxAgeMs: SNAPSHOT_MAX_AGE_MS
   });
   const neteaseCacheWatcher = createFileChangeWatcher({
@@ -94,14 +92,11 @@ function createMediaController(options = {}) {
   const controlRouter = createMediaControlRouter({
     platform,
     logStartup,
-    runPowerShellJson,
     nativeMediaSession,
     inflinkBridge,
     neteaseProvider,
     runtime,
-    pollSoon: polling.pollSoon,
-    powerShellFallback: !options.nativeMediaSession,
-    sendMediaKey: typeof nativeMediaSession.sendMediaKey === "function" ? nativeMediaSession.sendMediaKey : undefined
+    pollSoon: polling.pollSoon
   });
 
   function sendMediaSnapshot(snapshot) {
@@ -119,10 +114,6 @@ function createMediaController(options = {}) {
 
     neteaseRunning = running;
     logStartup("netease-process", { running });
-    if (!eventDriven) {
-      return;
-    }
-
     if (running) {
       neteaseCacheWatcher.start();
     } else {
@@ -138,20 +129,16 @@ function createMediaController(options = {}) {
     }
 
     started = true;
-    if (eventDriven) {
-      nativeMediaSession.onChange(() => polling.requestPoll());
-    }
+    nativeMediaSession.onChange(() => polling.requestPoll());
     const bridgeStarted = polling.start();
-    if (eventDriven) {
-      // The bridge creates its directories while starting.
-      void Promise.resolve(bridgeStarted)
-        .catch(() => {})
-        .then(() => {
-          if (started) {
-            bridgeFileWatcher.start();
-          }
-        });
-    }
+    // The bridge creates its directories while starting.
+    void Promise.resolve(bridgeStarted)
+      .catch(() => {})
+      .then(() => {
+        if (started) {
+          bridgeFileWatcher.start();
+        }
+      });
     processSource?.start(
       (value) => {
         neteaseProvider.setProcessState(value);
@@ -166,9 +153,7 @@ function createMediaController(options = {}) {
 
   function stop() {
     started = false;
-    if (eventDriven) {
-      nativeMediaSession.onChange(undefined);
-    }
+    nativeMediaSession.onChange(undefined);
     polling.stop();
     processSource?.stop();
     neteaseProvider.clearProcessState();

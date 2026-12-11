@@ -42,14 +42,6 @@ function getStartupLogPath() {
   return path.join(getUserDataPath(), "island-startup.log");
 }
 
-function getNativeHelperPath(fileName) {
-  if (app.isPackaged) {
-    return path.join(process.resourcesPath, "app.asar.unpacked", "src", "main", fileName);
-  }
-
-  return path.join(getAppRootPath(), "src", "main", fileName);
-}
-
 const SIDECAR_EXE_NAME = "island-helper.exe";
 
 // island-helper.exe ships as an extraResource (resources/bin) in packaged
@@ -75,7 +67,6 @@ module.exports = {
   configureAppUserDataPath,
   getAppAssetPath,
   getAppRootPath,
-  getNativeHelperPath,
   getRuntimeDataPath,
   getSidecarPath,
   getStartupLogPath,

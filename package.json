@@ -26,9 +26,6 @@
     "dist:win": "npm run build && npm run build:native && electron-builder --win",
     "preview": "vite preview --host 127.0.0.1"
   },
-  "dependencies": {
-    "koffi": "^3.0.2"
-  },
   "devDependencies": {
     "@types/node": "^25.9.3",
     "concurrently": "^10.0.3",
@@ -53,7 +50,6 @@
       "assets/**/*",
       "dist/**/*",
       "dist-electron/**/*",
-      "src/main/**/*.ps1",
       "package.json",
       "LICENSE",
       "README.md"
@@ -66,10 +62,6 @@
     ],
     "icon": "assets/app-icon.png",
     "asar": true,
-    "asarUnpack": [
-      "src/main/**/*.ps1",
-      "node_modules/koffi/**/*"
-    ],
     "win": {
       "icon": "assets/app-icon.ico",
       "signExecutable": false,

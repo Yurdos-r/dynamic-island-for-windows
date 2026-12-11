@@ -1,5 +1,5 @@
 // Client for native/island-helper (island-helper.exe): one resident process that
-// replaces the PowerShell helpers. JSON Lines over stdio; protocol described in
+// supplies all native data. JSON Lines over stdio; protocol described in
 // native/island-helper/README.md.
 //
 // - The helper is spawned on the first subscribe and re-spawned with exponential

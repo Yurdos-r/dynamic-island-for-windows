@@ -63,7 +63,7 @@ npm start
 npm run dist:win
 ```
 
-打包前会用 cargo 编译 `native/island-helper/`，需要先装好 [Rust](https://rustup.rs)（MSVC 工具链）。`npm run dev` 和 `npm start` 在没有 cargo 时会跳过这一步，应用退回旧的 PowerShell 辅助脚本；设置环境变量 `ISLAND_LEGACY_HELPERS=1` 也可以强制使用旧脚本。
+打包前会用 cargo 编译 `native/island-helper/`，需要先装好 [Rust](https://rustup.rs)（MSVC 工具链）。`npm run dev` 和 `npm start` 在没有 cargo 时会跳过这一步，应用照样能启动，但没有系统媒体、隐私指示、任务栏、GPU/磁盘和锁定键数据，剪贴板改为轮询。
 
 生成的安装包和便携版位于 `release/`，用于 GitHub Releases，不建议提交到仓库。
 
@@ -176,7 +176,7 @@ npm start
 npm run dist:win
 ```
 
-Packaging builds `native/island-helper/` with cargo first, so [Rust](https://rustup.rs) (MSVC toolchain) is required. `npm run dev` and `npm start` skip that step when cargo is missing, and the app falls back to the old PowerShell helpers; `ISLAND_LEGACY_HELPERS=1` forces that fallback too.
+Packaging builds `native/island-helper/` with cargo first, so [Rust](https://rustup.rs) (MSVC toolchain) is required. `npm run dev` and `npm start` skip that step when cargo is missing; the app still starts, but without system media, privacy, taskbar, GPU/disk and lock-key data, and the clipboard is polled.
 
 Generated packages are written to `release/` and are intended for GitHub Releases, not for committing to the repository.
 

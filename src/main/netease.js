@@ -25,12 +25,7 @@ function createNeteaseProvider(options = {}) {
   const historyReader = createNeteaseHistoryReader({ sqliteDatabaseSync, logStartup });
   const runtime = createNeteaseRuntimeState();
   const snapshotFactory = createNeteaseSnapshotFactory({ runtime, logStartup });
-  const processRuntime = createNeteaseProcessRuntime({
-    env,
-    logStartup,
-    runTextCommand,
-    processStatePushed: options.processStatePushed === true
-  });
+  const processRuntime = createNeteaseProcessRuntime({ env, logStartup, runTextCommand });
   const trackSelector = createNeteaseTrackSelector({ env, historyReader });
 
   async function getSnapshot() {

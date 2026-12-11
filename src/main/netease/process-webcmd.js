@@ -5,25 +5,16 @@ const {
   parseRegistryCommandValue
 } = require("./cache-reader");
 
-// isRunning() is asked on every media poll (~3x per second). Spawning tasklist
-// that often cost ~200 processes per minute, so the answer is cached briefly.
-const RUNNING_CACHE_MS = 5000;
-
+// Whether cloudmusic.exe runs comes from island-helper's process topic
+// (setProcessState), pushed on change. Before its first value, and while the
+// helper restarts, NetEase counts as not running. The SMTC session can also
+// vouch for it (noteRunning) when NetEase publishes one.
 function createNeteaseProcessRuntime(options = {}) {
   const logStartup = typeof options.logStartup === "function" ? options.logStartup : () => {};
   const runTextCommand = options.runTextCommand;
   const env = options.env || process.env;
-  const now = typeof options.now === "function" ? options.now : Date.now;
-  const runningCacheMs = Number.isFinite(options.runningCacheMs) ? options.runningCacheMs : RUNNING_CACHE_MS;
   let executablePath;
-  let runningState = { value: false, checkedAt: -Infinity };
-  let runningQuery;
-  // Set while island-helper's process topic reports cloudmusic.exe. Its answer
-  // is pushed on change, so it never expires and tasklist is never needed.
-  let pushedState = false;
-  // With island-helper, tasklist is never used: before the first process value
-  // (and while the helper restarts) cloudmusic.exe counts as not running.
-  const pushedOnly = options.processStatePushed === true;
+  let running = false;
 
   async function readRegistryDefaultValue(keyPath) {
     const result = await runTextCommand("reg.exe", ["query", keyPath, "/ve"]);
@@ -76,25 +67,11 @@ function createNeteaseProcessRuntime(options = {}) {
     };
   }
 
-  async function queryRunning() {
-    const result = await runTextCommand(
-      "tasklist.exe",
-      ["/FI", "IMAGENAME eq cloudmusic.exe", "/NH"],
-      {
-        timeout: 2500,
-        maxBuffer: 64 * 1024
-      }
-    );
-
-    return result.stdout.toLowerCase().includes("cloudmusic.exe");
-  }
-
   function noteRunning(value) {
-    runningState = { value: Boolean(value), checkedAt: now() };
+    running = Boolean(value);
   }
 
   function setProcessState(value = {}) {
-    pushedState = true;
     noteRunning(value.cloudmusic === true);
     if (typeof value.exePath === "string" && value.exePath && fileExists(value.exePath)) {
       executablePath = value.exePath;
@@ -102,28 +79,11 @@ function createNeteaseProcessRuntime(options = {}) {
   }
 
   function clearProcessState() {
-    pushedState = false;
-    runningState = { value: pushedOnly ? false : runningState.value, checkedAt: -Infinity };
+    running = false;
   }
 
   function isRunning() {
-    if (pushedState || pushedOnly || now() - runningState.checkedAt < runningCacheMs) {
-      return Promise.resolve(runningState.value);
-    }
-
-    // Callers in the same poll share one tasklist run.
-    if (!runningQuery) {
-      runningQuery = queryRunning()
-        .then((value) => {
-          noteRunning(value);
-          return value;
-        })
-        .finally(() => {
-          runningQuery = undefined;
-        });
-    }
-
-    return runningQuery;
+    return Promise.resolve(running);
   }
 
   return {

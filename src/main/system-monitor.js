@@ -1,9 +1,15 @@
 const os = require("node:os");
-const { createNativeSystemProbe } = require("./native-system");
 
 const SYSTEM_MONITOR_INTERVAL_MS = 1000;
-const DISK_REFRESH_INTERVAL_MS = 5000;
-const GPU_REFRESH_INTERVAL_MS = 1500;
+
+// GPU and fixed-disk metrics come from island-helper (createSidecarSystemProbe);
+// without it they read as 0 / none. CPU, memory and uptime come from Node's os.
+const UNAVAILABLE_PROBE = Object.freeze({
+  start() {},
+  stop() {},
+  getGpuPercent: () => 0,
+  getDiskItems: () => []
+});
 
 function readCpuSample() {
   return os.cpus().map((cpu) => {
@@ -80,13 +86,7 @@ function getStateFromPressure(value) {
 function createSystemMonitor(options = {}) {
   const logStartup = typeof options.logStartup === "function" ? options.logStartup : () => {};
   const emitSnapshot = typeof options.emitSnapshot === "function" ? options.emitSnapshot : () => {};
-  const probe =
-    options.probe ||
-    createNativeSystemProbe({
-      logStartup,
-      gpuInterval: GPU_REFRESH_INTERVAL_MS,
-      diskInterval: DISK_REFRESH_INTERVAL_MS
-    });
+  const probe = options.probe || UNAVAILABLE_PROBE;
   let timer;
   let previousCpuSample = readCpuSample();
   const coreCount = os.cpus().length;

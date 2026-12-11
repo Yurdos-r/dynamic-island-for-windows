@@ -3,7 +3,6 @@ const { getSidecarPath } = require("../app-paths");
 const { createMediaController } = require("../media");
 const { createClipboardMonitor } = require("../clipboard");
 const { createPrivacyMonitor } = require("../privacy");
-const { createNativeTaskbarWatch } = require("../native-taskbar");
 const { createSystemMonitor } = require("../system-monitor");
 const { createKeyboardLockMonitor } = require("../keyboard-lock");
 const { createSidecar } = require("../native/sidecar");
@@ -15,27 +14,32 @@ const {
   createSidecarTopicSource
 } = require("../native/sidecar-sources");
 
-// One island-helper.exe serves every native data source. The PowerShell
-// helpers remain as a fallback (ISLAND_LEGACY_HELPERS=1, or no helper exe)
-// until they are removed.
-function createNativeSidecar(logStartup, env = process.env) {
+// One island-helper.exe serves every native data source. Without it (not
+// Windows, or not built: `npm run build:native`) the app still runs, with the
+// clipboard polled through Electron and no system media, privacy, taskbar,
+// GPU/disk or lock-key data.
+function createNativeSidecar(logStartup) {
   if (process.platform !== "win32") {
-    return undefined;
-  }
-
-  if (env.ISLAND_LEGACY_HELPERS === "1") {
-    logStartup("native-helpers", { mode: "powershell", reason: "ISLAND_LEGACY_HELPERS" });
     return undefined;
   }
 
   const exePath = getSidecarPath();
   if (!fs.existsSync(exePath)) {
-    logStartup("native-helpers", { mode: "powershell", reason: "island-helper-missing", exePath });
+    logStartup("native-helper-missing", { exePath });
     return undefined;
   }
 
-  logStartup("native-helpers", { mode: "island-helper", exePath });
+  logStartup("native-helper", { exePath });
   return createSidecar({ exePath, logStartup });
+}
+
+// Used when island-helper is not available: the taskbar counts as visible.
+function createUnavailableTaskbarWatch() {
+  return {
+    start: () => false,
+    stop() {},
+    getSnapshot: () => ({ available: false, visible: true, nativeReady: false })
+  };
 }
 
 function createIslandProviderOrchestrator(options = {}) {
@@ -80,11 +84,7 @@ function createIslandProviderOrchestrator(options = {}) {
   });
   const taskbarWatch = sidecar
     ? createSidecarTaskbarWatch({ sidecar, onUpdate: emitTaskbarSnapshot })
-    : createNativeTaskbarWatch({
-        logStartup,
-        pollInterval: options.taskbarPollInterval,
-        onUpdate: emitTaskbarSnapshot
-      });
+    : createUnavailableTaskbarWatch();
 
   function startMainProviders() {
     mediaController.start();

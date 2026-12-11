@@ -210,12 +210,4 @@ describe("clipboard persistence", () => {
 
     monitor.stop();
   });
-
-  it("does not filter repeated clipboard text inside the native helper", () => {
-    const helperScript = fs.readFileSync(path.join(process.cwd(), "src/main/native-clipboard-helper.ps1"), "utf8");
-
-    expect(helperScript).not.toMatch(/\$script:lastText/);
-    expect(helperScript).not.toMatch(/\$text\s+-eq\s+\$script:lastText/);
-    expect(helperScript).toContain('type = "clipboard"');
-  });
 });

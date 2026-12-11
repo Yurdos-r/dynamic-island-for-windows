@@ -1,9 +1,5 @@
 const { execFile } = require("node:child_process");
 
-function encodePowerShell(script) {
-  return Buffer.from(script, "utf16le").toString("base64");
-}
-
 function normalizeCommandOptions(options, defaultTimeout, defaultMaxBuffer) {
   if (typeof options === "number") {
     return {
@@ -16,37 +12,6 @@ function normalizeCommandOptions(options, defaultTimeout, defaultMaxBuffer) {
     timeout: Number.isFinite(options?.timeout) ? options.timeout : defaultTimeout,
     maxBuffer: Number.isFinite(options?.maxBuffer) ? options.maxBuffer : defaultMaxBuffer
   };
-}
-
-function runPowerShellJson(script, options) {
-  const commandOptions = normalizeCommandOptions(options, 5000, 512 * 1024);
-
-  return new Promise((resolve) => {
-    execFile(
-      "powershell.exe",
-      ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-EncodedCommand", encodePowerShell(script)],
-      {
-        encoding: "utf8",
-        timeout: commandOptions.timeout,
-        windowsHide: true,
-        maxBuffer: commandOptions.maxBuffer
-      },
-      (_error, stdout) => {
-        const output = stdout.trim();
-
-        if (!output) {
-          resolve({ available: false, active: false });
-          return;
-        }
-
-        try {
-          resolve(JSON.parse(output));
-        } catch {
-          resolve({ available: false, active: false });
-        }
-      }
-    );
-  });
 }
 
 function runTextCommand(file, args, options) {
@@ -75,6 +40,5 @@ function runTextCommand(file, args, options) {
 }
 
 module.exports = {
-  runPowerShellJson,
   runTextCommand
 };

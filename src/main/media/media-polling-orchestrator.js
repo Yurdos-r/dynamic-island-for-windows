@@ -1,13 +1,10 @@
-// Decides when the merged media snapshot is recomputed.
-//
-// - Polling mode (the PowerShell media helper): every `pollInterval` ms, as
-//   before.
-// - Event mode (island-helper): no interval. Callers request an update when a
-//   source changed (requestPoll): the SMTC session, a bridge snapshot, NetEase's
-//   process state or cache files. Two timers remain, both only while they
-//   matter: one re-checks when the bridge snapshot would expire (the plugin
-//   stopped sending), and `setRefreshWhile` lets NetEase's time-based cache
-//   windows age out while cloudmusic.exe runs.
+// Decides when the merged media snapshot is recomputed. There is no fixed
+// interval: callers request an update when a source changed (requestPoll): the
+// system media session, a bridge snapshot, NetEase's process state or cache
+// files. Two timers remain, both only while they matter: one re-checks when the
+// bridge snapshot would expire (the plugin stopped sending), and
+// `setRefreshWhile` lets NetEase's time-based cache windows age out while
+// cloudmusic.exe runs.
 //
 // Updates never overlap: a request during a running update runs one more update
 // right after it.
@@ -17,8 +14,6 @@ function createMediaPollingOrchestrator(options = {}) {
   const nativeMediaSession = options.nativeMediaSession;
   const queryMediaSnapshot = options.queryMediaSnapshot;
   const sendMediaSnapshot = options.sendMediaSnapshot;
-  const pollInterval = Number(options.pollInterval) || 300;
-  const eventDriven = options.eventDriven === true;
   const bridgeSnapshotMaxAgeMs = Number(options.bridgeSnapshotMaxAgeMs) || 8000;
   const now = typeof options.now === "function" ? options.now : Date.now;
 
@@ -37,7 +32,7 @@ function createMediaPollingOrchestrator(options = {}) {
   const soonTimers = new Set();
 
   function armBridgeExpiry() {
-    if (!eventDriven || !started) {
+    if (!started) {
       return;
     }
 
@@ -95,10 +90,6 @@ function createMediaPollingOrchestrator(options = {}) {
   }
 
   function setRefreshWhile(active, intervalMs = 5000) {
-    if (!eventDriven) {
-      return;
-    }
-
     if (active && started && !refreshTimer) {
       refreshTimer = setInterval(() => {
         void poll();
@@ -118,20 +109,11 @@ function createMediaPollingOrchestrator(options = {}) {
     const bridgeStarted = inflinkBridge.start();
     nativeMediaSession.start();
     void poll();
-    if (!eventDriven) {
-      runtime.state.pollTimer = setInterval(() => {
-        void poll();
-      }, pollInterval);
-    }
     return bridgeStarted;
   }
 
   function stop() {
     started = false;
-    if (runtime.state.pollTimer) {
-      clearInterval(runtime.state.pollTimer);
-      runtime.state.pollTimer = undefined;
-    }
     for (const timer of [requestTimer, bridgeExpiryTimer]) {
       if (timer) {
         clearTimeout(timer);
@@ -157,9 +139,6 @@ function createMediaPollingOrchestrator(options = {}) {
   }
 
   return {
-    get eventDriven() {
-      return eventDriven;
-    },
     poll,
     pollSoon,
     requestPoll,

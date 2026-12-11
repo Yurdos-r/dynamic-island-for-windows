@@ -2,7 +2,7 @@
 //
 // Usage: node scripts/build-native.mjs [--optional]
 //   --optional  when cargo is not installed, warn and exit 0 instead of failing.
-//               The app then falls back to the PowerShell helpers.
+//               The app then runs without native data (see README).
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import path from "node:path";
@@ -22,7 +22,7 @@ const probe = spawnSync("cargo", ["--version"], { encoding: "utf8" });
 if (probe.error || probe.status !== 0) {
   const message = "[build:native] cargo was not found. Install Rust from https://rustup.rs to build island-helper.exe.";
   if (optional) {
-    console.warn(`${message}\n[build:native] Continuing without it; the app will use the PowerShell helpers.`);
+    console.warn(`${message}\n[build:native] Continuing without it; the app will run without native data.`);
     process.exit(0);
   }
   console.error(message);

@@ -3,23 +3,14 @@ const {
   isPlaceholderArtist,
   normalizeMediaSnapshot
 } = require("./media-normalizer");
-const { getMediaQueryScript } = require("./windows-media-scripts");
 
 function createMediaSourceQuery(options = {}) {
   const platform = options.platform || process.platform;
-  const logStartup = typeof options.logStartup === "function" ? options.logStartup : () => {};
-  const runPowerShellJson = options.runPowerShellJson;
   const nativeMediaSession = options.nativeMediaSession;
   const inflinkBridge = options.inflinkBridge;
   const neteaseProvider = options.neteaseProvider;
   const runtime = options.runtime;
-  // Off with island-helper: it reports "not ready" itself, and a PowerShell
-  // query per update is exactly what it replaces.
-  const powerShellFallback = options.powerShellFallback !== false;
 
-  if (typeof runPowerShellJson !== "function") {
-    throw new Error("runPowerShellJson is required to create media source query.");
-  }
   if (!nativeMediaSession || !inflinkBridge || !neteaseProvider || !runtime) {
     throw new Error("native media, inflink bridge, netease provider, and runtime are required to create media source query.");
   }
@@ -58,24 +49,7 @@ function createMediaSourceQuery(options = {}) {
       return { available: false, active: false };
     }
 
-    const nativeSnapshot = nativeMediaSession.getSnapshot();
-    if (nativeSnapshot.nativeUnavailable) {
-      return nativeSnapshot;
-    }
-
-    if (nativeSnapshot.available || nativeSnapshot.active || nativeSnapshot.nativeReady || !powerShellFallback) {
-      return nativeSnapshot;
-    }
-
-    if (!runtime.state.fallbackMediaQueryLogged) {
-      runtime.state.fallbackMediaQueryLogged = true;
-      logStartup("native-media-fallback-query", {
-        waitingForNative: Boolean(nativeSnapshot.waitingForNative),
-        nativeReady: Boolean(nativeSnapshot.nativeReady)
-      });
-    }
-
-    return runPowerShellJson(getMediaQueryScript());
+    return nativeMediaSession.getSnapshot();
   }
 
   async function queryMediaSnapshot() {

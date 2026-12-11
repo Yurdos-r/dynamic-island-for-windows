@@ -34,9 +34,9 @@
 ### Changed
 
 - The packaged app ships `resources/bin/island-helper.exe`; `npm run dist:*` builds it with cargo
-  (`npm run build:native`). If it is missing, or with `ISLAND_LEGACY_HELPERS=1`, the app uses the
-  PowerShell helpers as before. If the helper exits, it is restarted with backoff and the clipboard uses
-  Electron polling in the meantime.
+  (`npm run build:native`). If the helper exits, it is restarted with backoff and the clipboard uses
+  Electron polling in the meantime. The PowerShell helpers and the koffi dependency are removed; the
+  packaged app no longer contains any `node_modules`.
 - BetterNCM bridge plugin 0.6.0. Older plugins keep working; they just poll as before.
 - The bridge token is regenerated on every launch.
 - The main process and preload are bundled with esbuild into `dist-electron/`; the preload imports the shared IPC

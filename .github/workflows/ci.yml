@@ -35,13 +35,10 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      # npm 11 skips install scripts that are not allow-listed; run the two
-      # this project needs explicitly so the result does not depend on that policy.
-      - name: Run dependency install scripts
-        run: |
-          node node_modules/electron/install.js
-          cd node_modules/koffi
-          node ./cnoke.cjs -P . -D src/koffi --prebuild --release
+      # npm 11 skips install scripts that are not allow-listed; run Electron's
+      # explicitly so the result does not depend on that policy.
+      - name: Download Electron
+        run: node node_modules/electron/install.js
 
       - name: Test
         run: npm test
