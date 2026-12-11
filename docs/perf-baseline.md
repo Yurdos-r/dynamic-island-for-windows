@@ -234,3 +234,28 @@ advanced from the last media update whenever the UI syncs.
 
 Opening the card 11 s into a track showed `0:11` on its first frame.
 
+## After the TypeScript conversion — 2026-12-11
+
+The conversion changes no behaviour, so it was checked for regressions rather than gains. The previous
+(JavaScript) packaged build and the TypeScript one were run alternately, fresh start, 50 s idle each:
+
+| | JS run 1 | TS run 1 | JS run 2 | TS run 2 |
+|---|---:|---:|---:|---:|
+| Total CPU (% of one core) | 2.06 % | 1.47 % | 2.50 % | 2.81 % |
+| Total private memory | 192 MB | 191 MB | 227 MB | 191 MB |
+
+Same within noise. Absolute CPU was about a point higher than in the Phase 5 runs for both builds: the
+machine was busier (island-helper's WinEvent hooks wake for the foreground app's window changes, and the
+browser and GPU process share the desktop), which is also why idle readings between 1 % and 2.5 % should be
+compared only within one session. Startup still spawns only island-helper.exe and icacls.exe, then nothing.
+
+## Summary
+
+| Idle, packaged, monitor on | 0.1.8 | Now |
+|---|---:|---:|
+| Total private memory | 862 MB | 185–195 MB |
+| Total CPU (% of one core) | 26 % | 1–2.5 % (depends on desktop activity) |
+| Resident helper processes | 4 PowerShell | 1 island-helper.exe (8 MB) |
+| Processes spawned per minute | 233 | 0 |
+| Playback, island collapsed | — | about 1.4 % |
+
