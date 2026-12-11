@@ -198,9 +198,9 @@ function createClipboardMonitor(options = {}) {
 
     pendingItem = undefined;
     dismissedText = "";
+    // Lengths only: copied text (passwords, tokens) must not end up in the log.
     logStartup("clipboard-commit", {
-      length: item.text.length,
-      preview: item.preview
+      length: item.text.length
     });
     emitSnapshot(buildSnapshot(item));
   }
@@ -215,8 +215,7 @@ function createClipboardMonitor(options = {}) {
     pendingItem = createClipboardItem(normalizedText);
     logStartup("clipboard-pending", {
       source,
-      length: pendingItem.text.length,
-      preview: pendingItem.preview
+      length: pendingItem.text.length
     });
     emitSnapshot(buildSnapshot(pendingItem));
   }

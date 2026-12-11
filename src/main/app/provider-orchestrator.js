@@ -86,32 +86,46 @@ function createIslandProviderOrchestrator(options = {}) {
     ? createSidecarTaskbarWatch({ sidecar, onUpdate: emitTaskbarSnapshot })
     : createUnavailableTaskbarWatch();
 
-  function startMainProviders() {
-    mediaController.start();
-    clipboardMonitor.start();
-    privacyMonitor.start();
-    keyboardLockMonitor.start();
-  }
+  // Every provider has start() and stop(); each runs only while something
+  // shows its data. Media, clipboard and privacy run once the island renderer is
+  // ready; lock-key hints and the system monitor follow their settings; the
+  // taskbar watch runs for the window layout.
+  const providerTable = {
+    media: mediaController,
+    clipboard: clipboardMonitor,
+    privacy: privacyMonitor,
+    keyboardLock: keyboardLockMonitor,
+    system: systemMonitor,
+    taskbar: taskbarWatch
+  };
+  const running = new Set();
 
-  function syncSystemMonitorRunning(enabled) {
+  function setProviderRunning(name, enabled) {
+    const provider = providerTable[name];
+    if (!provider || enabled === running.has(name)) {
+      return;
+    }
+
     if (enabled) {
-      systemMonitor.start();
+      running.add(name);
+      provider.start();
     } else {
-      systemMonitor.stop();
+      running.delete(name);
+      provider.stop();
     }
   }
 
-  function startTaskbarWatch() {
-    taskbarWatch.start();
+  function startMainProviders(settings = {}) {
+    setProviderRunning("media", true);
+    setProviderRunning("clipboard", true);
+    setProviderRunning("privacy", true);
+    setProviderRunning("keyboardLock", settings.keyboardLockHintsEnabled !== false);
   }
 
   function stopAll() {
-    mediaController.stop();
-    clipboardMonitor.stop();
-    privacyMonitor.stop();
-    keyboardLockMonitor.stop();
-    systemMonitor.stop();
-    taskbarWatch.stop();
+    for (const name of [...running]) {
+      setProviderRunning(name, false);
+    }
     sidecar?.stop();
   }
 
@@ -123,9 +137,10 @@ function createIslandProviderOrchestrator(options = {}) {
     removeClipboardItem: (id) => clipboardMonitor.removeItem(id),
     seekMedia: (seconds) => mediaController.control("seek", seconds),
     startMainProviders,
-    startTaskbarWatch,
+    startTaskbarWatch: () => setProviderRunning("taskbar", true),
     stopAll,
-    syncSystemMonitorRunning,
+    syncKeyboardLockHintsRunning: (enabled) => setProviderRunning("keyboardLock", enabled),
+    syncSystemMonitorRunning: (enabled) => setProviderRunning("system", enabled),
     writeClipboardText: (text) => clipboardMonitor.writeText(text)
   };
 }

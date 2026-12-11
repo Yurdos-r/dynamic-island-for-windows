@@ -70,13 +70,18 @@ function registerIpcHandlers() {
     onSystemRendererReady: () => windowManager?.handleSystemRendererReady(),
     onMainRendererReady: () => {
       windowManager?.handleMainRendererReady();
-      providers?.startMainProviders();
+      providers?.startMainProviders(getCurrentUiSettings());
     },
     resizeSystemIsland: (mode) => windowManager?.resizeSystemIsland(mode),
     resizeIsland: (mode) => windowManager?.resizeIsland(mode),
     applyLayout: (layout) => windowManager?.applyLayout(layout),
     applySystemMonitorEnabled: (enabled) => windowManager?.applySystemMonitorEnabled(enabled),
-    applyKeyboardLockHintsEnabled: (enabled) => windowManager?.applyKeyboardLockHintsEnabled(enabled),
+    applyKeyboardLockHintsEnabled: (enabled) => {
+      const result = windowManager?.applyKeyboardLockHintsEnabled(enabled);
+      // Lock keys are only watched while their hints are on.
+      providers?.syncKeyboardLockHintsRunning(getCurrentUiSettings().keyboardLockHintsEnabled);
+      return result;
+    },
     applyStartupEnabled: (enabled) => {
       const startupEnabled = applyStartupEnabled(Boolean(enabled));
       writeUiSettings({ startupEnabled });
