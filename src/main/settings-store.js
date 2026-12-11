@@ -8,6 +8,7 @@ const { app } = require("electron");
 
 const SETTINGS_FILE_NAME = "ui-settings.json";
 const VALID_LAYOUTS = new Set(["classic", "top-center"]);
+/** @type {Readonly<{ layout: string, systemMonitorEnabled: boolean, keyboardLockHintsEnabled: boolean, startupEnabled: boolean }>} */
 const DEFAULT_SETTINGS = Object.freeze({
   layout: "top-center",
   systemMonitorEnabled: true,

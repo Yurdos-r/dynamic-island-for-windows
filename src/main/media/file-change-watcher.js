@@ -62,7 +62,8 @@ function createFileChangeWatcher(options = {}) {
           watchers = watchers.filter((candidate) => candidate !== watcher);
         });
         watchers.push(watcher);
-      } catch (error) {
+      } catch (caught) {
+        const error = /** @type {NodeJS.ErrnoException} */ (caught);
         logStartup(`${label}-unavailable`, { dir: target.dir, error: error?.code || error?.message || String(error) });
       }
     }

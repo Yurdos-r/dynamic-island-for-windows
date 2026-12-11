@@ -25,6 +25,7 @@ function createInflinkBridge(options = {}) {
   // primary directory lives in the per-user app data folder.
   const restrictedDirs = Array.isArray(options.fileBridgeDirs) ? [] : [resolveBetterNcmBridgeDir(options)].filter(Boolean);
   const restrictDirectory = options.restrictDirectory || restrictDirectoryToCurrentUser;
+  /** @type {Promise<unknown> | undefined} */
   let dirsPrepared;
   const tokenStore = options.bridgeToken
     ? {

@@ -46,8 +46,9 @@ function createStartupLogger(logPath, options = {}) {
       logStartup("uncaughtException", error?.stack || error?.message || String(error));
     });
 
-    process.on("unhandledRejection", (error) => {
-      logStartup("unhandledRejection", error?.stack || error?.message || String(error));
+    process.on("unhandledRejection", (reason) => {
+      const error = /** @type {Error | undefined} */ (reason);
+      logStartup("unhandledRejection", error?.stack || error?.message || String(reason));
     });
   }
 

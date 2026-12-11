@@ -4,13 +4,13 @@ const { getDevServerUrl, installSecurityGuards } = require("./app/security");
 const { loadRendererEntry } = require("./app/renderer-entry");
 const { createIslandTray } = require("./app/tray");
 const { createIslandProviderOrchestrator } = require("./app/provider-orchestrator");
-const { configureAppUserDataPath, getStartupLogPath } = require("./app-paths");
+const { configureAppUserDataPath, getAppAssetPath, getStartupLogPath } = require("./app-paths");
 const { registerIslandIpcHandlers } = require("./ipc-handlers");
 const { createStartupLogger } = require("./logger");
 const { applyStartupEnabled, readStartupEnabled } = require("./startup-settings");
 const { IPC_CHANNELS } = require("../shared/island-contracts");
-const { createIslandWindowManager } = require("./window/island-window-manager");
-const { ISLAND_STATE_NAMES } = require("./window/window-config");
+const { createIslandWindowManager } = require("./window/window-manager");
+const { ISLAND_STATE_NAMES } = require("./window/config");
 const { DEFAULT_SETTINGS, VALID_LAYOUTS, readUiSettings, writeUiSettings } = require("./settings-store");
 
 const FORCE_SOFTWARE_RENDERING = process.argv.includes("--software-rendering");
@@ -155,6 +155,7 @@ if (!hasSingleInstanceLock) {
       logStartup,
       opaqueWindow: OPAQUE_WINDOW,
       preloadPath: path.join(__dirname, "preload.js"),
+      iconPath: getAppAssetPath("app-icon.ico"),
       validLayouts: VALID_LAYOUTS,
       writeUiSettings,
       onSystemMonitorRunningChange: (enabled) => providers?.syncSystemMonitorRunning(enabled)

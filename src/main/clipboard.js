@@ -91,6 +91,10 @@ function getClipboardHistoryPath(historyPath) {
   return path.join(getUserDataPath(), CLIPBOARD_HISTORY_FILE_NAME);
 }
 
+/**
+ * @param {string} historyPath
+ * @param {(event: string, details?: unknown) => void} [logStartup]
+ */
 function readClipboardHistory(historyPath, logStartup = () => {}) {
   try {
     const payload = JSON.parse(fs.readFileSync(historyPath, "utf8"));
@@ -101,7 +105,8 @@ function readClipboardHistory(historyPath, logStartup = () => {}) {
     }
 
     return items;
-  } catch (error) {
+  } catch (caught) {
+    const error = /** @type {NodeJS.ErrnoException} */ (caught);
     if (error?.code !== "ENOENT") {
       logStartup("clipboard-history-read-failed", {
         message: error?.message || String(error)
@@ -112,6 +117,11 @@ function readClipboardHistory(historyPath, logStartup = () => {}) {
   }
 }
 
+/**
+ * @param {string} historyPath
+ * @param {unknown[]} items
+ * @param {(event: string, details?: unknown) => void} [logStartup]
+ */
 function writeClipboardHistory(historyPath, items, logStartup = () => {}) {
   try {
     fs.mkdirSync(path.dirname(historyPath), { recursive: true });
@@ -120,7 +130,7 @@ function writeClipboardHistory(historyPath, items, logStartup = () => {}) {
     fs.renameSync(tempPath, historyPath);
   } catch (error) {
     logStartup("clipboard-history-write-failed", {
-      message: error?.message || String(error)
+      message: error instanceof Error ? error.message : String(error)
     });
   }
 }

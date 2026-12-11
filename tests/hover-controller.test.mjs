@@ -1,8 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { createRequire } from "node:module";
 
-const require = createRequire(import.meta.url);
-const { createMainHoverController } = require("../src/main/window/hover-controller");
+import { createMainHoverController } from "../src/main/window/interaction";
 
 describe("main hover controller", () => {
   it("does not collapse keyboard lock hints before their renderer timer expires", () => {

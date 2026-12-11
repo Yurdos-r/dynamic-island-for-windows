@@ -14,16 +14,5 @@
     "noImplicitAny": false,
     "types": ["node"]
   },
-  "include": [
-    "src/**/*.ts",
-    "src/main/inflink/bridge-contract.js",
-    "src/main/inflink/bridge-file-poller.js",
-    "src/main/inflink/bridge-http-router.js",
-    "src/main/inflink/bridge-normalizer.js",
-    "src/main/inflink/bridge-token.js",
-    "src/main/inflink/file-bridge.js",
-    "src/main/inflink/http-utils.js",
-    "src/main/media/media-normalizer.js",
-    "src/shared/**/*.js"
-  ]
+  "include": ["src/**/*.ts", "src/main/**/*.js", "src/shared/**/*.js"]
 }

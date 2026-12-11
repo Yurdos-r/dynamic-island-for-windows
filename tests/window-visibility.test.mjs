@@ -1,8 +1,6 @@
-import { createRequire } from "node:module";
 import { describe, expect, it, vi } from "vitest";
 
-const require = createRequire(import.meta.url);
-const { createWindowFader } = require("../src/main/window/fade-controller");
+import { hideWindow, showWindow } from "../src/main/window/visibility";
 
 function createFakeWindow() {
   return {
@@ -34,14 +32,12 @@ function createFakeWindow() {
   };
 }
 
-describe("window fader", () => {
+describe("main window show/hide", () => {
   it("shows without changing opacity", () => {
     const win = createFakeWindow();
     const raise = vi.fn();
     const onShown = vi.fn();
-    const fader = createWindowFader();
-
-    fader.showAndFadeIn(win, raise, onShown);
+    showWindow(win, raise, onShown);
 
     expect(win.showCount).toBe(1);
     expect(win.opacity).toBe(1);
@@ -52,9 +48,7 @@ describe("window fader", () => {
   it("hides without fading opacity to zero", () => {
     const win = createFakeWindow();
     win.visible = true;
-    const fader = createWindowFader();
-
-    fader.fadeOutAndHide(win);
+    hideWindow(win);
 
     expect(win.hideCount).toBe(1);
     expect(win.opacity).toBe(1);

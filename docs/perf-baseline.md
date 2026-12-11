@@ -128,6 +128,12 @@ is attached to it.
 
 Packaged build, idle, default settings (top-center layout, system monitor on), `measure-usage.ps1`:
 
+> **Correction (2026-12-11, Phase 5):** in these runs, and in the Phase 4 run below, the system monitor was
+> not actually running. Since the lazy system window (`396336d`) it was only started when the system window's
+> renderer became ready, and in the top-center layout that window no longer exists, so the island showed 0 %
+> tiles. The figures below are therefore "monitor off". Fixed in Phase 5; see the last section for
+> measurements with the monitor running.
+
 | Process | 0.1.8 baseline | Now (120 s / 90 s runs) |
 |---|---:|---:|
 | Electron (all types), private | 564 MB | **178–193 MB** |
@@ -164,3 +170,22 @@ icacls once each; the tasklist that could still run once before the first proces
 After the test session's media enter/exit animation the app's total private memory read 241 MB, with
 the GPU process at 133 MB; fresh runs without it read 182–200 MB. That is rendering cost (compositor
 memory kept after the animation), left for the backdrop-filter work.
+
+## Phase 5: helpers removed, window modules rewritten, monitor fix — 2026-12-11
+
+The PowerShell helpers and koffi are gone (the packaged app has no `node_modules`; `app.asar` is 2.5 MB and
+there is no `app.asar.unpacked`), and the main bundle is 233 KB (314 KB in Phase 3). The system monitor
+now starts with the island's renderer, so the top-center island shows live CPU/memory/GPU again.
+
+Packaged build, idle, top-center layout, 120 s / 90 s:
+
+| | 0.1.8 | Monitor on (default) | Monitor off |
+|---|---:|---:|---:|
+| Total private memory | 862 MB | **186 MB** | 196 MB |
+| Total CPU (% of one core) | 26 % | **1.11 %** | 0.30 % |
+| island-helper.exe CPU | — | 0.25 % | 0.14 % |
+| Processes spawned per minute after startup | 233 | **0** | 0 |
+
+The monitor costs about 0.8 % of a core: Node samples CPU and memory every second and the island redraws its
+tiles, and island-helper reads the GPU counters every 1.5 s. island-helper's private memory is 7–8 MB once
+the GPU counters have been opened (PDH stays loaded after the monitor is turned off), 3 MB before.

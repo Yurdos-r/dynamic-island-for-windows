@@ -2,6 +2,20 @@ function createBridgeRuntime(options = {}) {
   const logStartup = typeof options.logStartup === "function" ? options.logStartup : () => {};
   const onSnapshot = typeof options.onSnapshot === "function" ? options.onSnapshot : () => {};
 
+  /**
+   * @type {{
+   *   server: import("node:http").Server | undefined,
+   *   startPromise: Promise<unknown> | undefined,
+   *   pendingCommand: { timeout: ReturnType<typeof setTimeout>, resolve: (result: any) => void, [key: string]: any } | undefined,
+   *   lastResult: any,
+   *   lastSnapshot: any,
+   *   lastHttpSnapshotAt: number,
+   *   lastSnapshotLogKeysByTransport: Record<string, string>,
+   *   lastSnapshotPushKey: string,
+   *   fileResultTimer: ReturnType<typeof setInterval> | undefined,
+   *   nextCommandId: number
+   * }}
+   */
   const state = {
     server: undefined,
     startPromise: undefined,

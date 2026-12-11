@@ -1,8 +1,6 @@
-import { createRequire } from "node:module";
 import { describe, expect, it, vi } from "vitest";
 
-const require = createRequire(import.meta.url);
-const { createSystemWindowVisibilityManager } = require("../src/main/window/system-window-visibility");
+import { createSystemWindowVisibilityManager } from "../src/main/window/visibility";
 
 function createFakeWindow() {
   return {

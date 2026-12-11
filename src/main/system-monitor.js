@@ -137,7 +137,7 @@ function createSystemMonitor(options = {}) {
         emitSnapshot(snapshot);
       }
     } catch (error) {
-      logStartup("system-monitor-error", error?.message || String(error));
+      logStartup("system-monitor-error", error instanceof Error ? error.message : String(error));
       emitSnapshot({
         available: false,
         cpuPercent: 0,

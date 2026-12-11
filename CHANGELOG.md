@@ -24,11 +24,12 @@
 - All native data now comes from one event-driven helper, `island-helper.exe` (Rust, in
   `native/island-helper/`), instead of four resident PowerShell processes, a `powershell.exe` started every
   second for the privacy indicator, `tasklist.exe` for NetEase, and koffi for Caps/Num Lock. Idle, the app
-  now starts no processes at all (was 233 per minute); total private memory is about 190 MB (was 862 MB)
-  and CPU about 1 % of one core (was 26 %).
+  now starts no processes at all (was 233 per minute); with the system monitor on, as in the 0.1.8
+  measurement, total private memory is about 186 MB (was 862 MB) and CPU about 1.1 % of one core (was 26 %);
+  with the monitor off, about 0.3 %.
 - Media updates are event-driven with island-helper: the merged snapshot is recomputed when the system media
   session, the BetterNCM bridge, or NetEase's process state or cache files change, instead of every 300 ms.
-  Play/pause reaches the island in about 20 ms, and idle CPU dropped to about 0.3 % of one core. NetEase's
+  Play/pause reaches the island in about 20 ms instead of up to two 300 ms polls. NetEase's
   cache files and history database are parsed only after NetEase writes them, not several times per poll.
 
 ### Changed
@@ -41,6 +42,10 @@
 - The bridge token is regenerated on every launch.
 - The main process and preload are bundled with esbuild into `dist-electron/`; the preload imports the shared IPC
   contract instead of a copy.
+- `src/main/window/` is six TypeScript modules instead of 23 JavaScript files (config, layout, interaction,
+  visibility, surface, window-manager): each window is one "surface" object, and the forwarding composer and
+  delegates are gone. The main process's TypeScript is checked with `noImplicitAny`, and all of its JavaScript is
+  type-checked (`checkJs`).
 
 ### Fixed
 

@@ -1,8 +1,6 @@
-import { createRequire } from "node:module";
 import { describe, expect, it, vi } from "vitest";
 
-const require = createRequire(import.meta.url);
-const { createLayoutTaskbarPolicy } = require("../src/main/window/layout-taskbar-policy");
+import { createLayoutTaskbarPolicy } from "../src/main/window/layout";
 
 describe("layout taskbar policy", () => {
   it("restores the system window position when switching from top-center back to classic", () => {
