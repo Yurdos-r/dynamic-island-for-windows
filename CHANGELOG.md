@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Agent monitor: the island shows what the AI coding agents on this machine are doing (Claude Code, Codex,
+  T3 Code, Antigravity, DeepSeek Harness, ZCode). With no music or privacy capsule up, the idle capsule shows the
+  running agent, or "N 个 Agent" and the one waiting for you; a new agent card lists each one with its current
+  action, folder, model and elapsed time. On by default, toggled in 设置 → Agent. See `docs/agent-monitor.md`.
+- The collectors come from [agent-island](https://github.com/Catabaka/agent-island) v0.2.0 (MIT) and run in
+  `island-helper.exe` as the `agents` topic, polled every 1.5 s only while the monitor is on. They are read-only
+  and never create files in the agents' folders. About +0.5–0.9 % CPU with agents running; the helper exe grows
+  from 355 KB to 1.7 MB (bundled SQLite).
+- Optional hook webhook on `127.0.0.1:47890`, off by default, with `scripts/agent-hook.mjs` to forward Claude
+  Code hooks. Compared with upstream it does not serve `GET /api/snapshot` (any local program could read your
+  task titles from it), answers each connection once and closes it, and frees the port as soon as it is turned
+  off.
+
 ## 0.2.0 - 2026-12-11
 
 ### Performance

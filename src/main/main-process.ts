@@ -36,6 +36,8 @@ const OPAQUE_WINDOW = process.argv.includes("--opaque-window");
 let tray: Tray | undefined;
 let providers: IslandProviderOrchestrator | undefined;
 let windowManager: IslandWindowManager | undefined;
+// Agent monitor settings live here: they only drive a provider, not the windows.
+let agentSettings = { agentMonitorEnabled: DEFAULT_SETTINGS.agentMonitorEnabled, agentWebhookEnabled: DEFAULT_SETTINGS.agentWebhookEnabled };
 
 app.setName("Dynamic Island for Windows");
 if (process.platform === "win32") {
@@ -49,6 +51,7 @@ startSpawnReporting(logStartup);
 function getCurrentUiSettings() {
   return {
     ...(windowManager?.getUiSettings() ?? DEFAULT_SETTINGS),
+    ...agentSettings,
     startupEnabled: readStartupEnabled()
   };
 }
@@ -60,6 +63,15 @@ function broadcastUiSettings() {
       win.webContents.send(IPC_CHANNELS.layoutChanged, payload);
     }
   });
+}
+
+function applyAgentSettings(patch: Partial<typeof agentSettings>) {
+  const saved = writeUiSettings({ ...agentSettings, ...patch });
+  agentSettings = { agentMonitorEnabled: saved.agentMonitorEnabled, agentWebhookEnabled: saved.agentWebhookEnabled };
+  logStartup("apply-agent-settings", agentSettings);
+  providers?.syncAgentMonitor(agentSettings);
+  broadcastUiSettings();
+  return agentSettings;
 }
 
 function registerIpcHandlers() {
@@ -91,6 +103,8 @@ function registerIpcHandlers() {
       broadcastUiSettings();
       return startupEnabled;
     },
+    applyAgentMonitorEnabled: (enabled) => applyAgentSettings({ agentMonitorEnabled: enabled }).agentMonitorEnabled,
+    applyAgentWebhookEnabled: (enabled) => applyAgentSettings({ agentWebhookEnabled: enabled }).agentWebhookEnabled,
     setSystemInteracting: (interacting) => windowManager?.setSystemInteracting(interacting),
     wakeMainHover: () => windowManager?.wakeHoverDetection(),
     wakeSystemHover: () => windowManager?.wakeSystemHoverDetection(),
@@ -146,6 +160,7 @@ if (!hasSingleInstanceLock) {
       ui.startupEnabled = readStartupEnabled();
     }
     logStartup("ui-settings", ui);
+    agentSettings = { agentMonitorEnabled: ui.agentMonitorEnabled, agentWebhookEnabled: ui.agentWebhookEnabled };
 
     windowManager = createIslandWindowManager({
       getDevServerUrl,
@@ -165,6 +180,7 @@ if (!hasSingleInstanceLock) {
       emitMediaSnapshot: (snapshot) => windowManager?.handleMediaSnapshot(snapshot),
       emitClipboardSnapshot: (snapshot) => windowManager?.handleClipboardSnapshot(snapshot),
       emitKeyboardLockSnapshot: (snapshot) => windowManager?.handleKeyboardLockSnapshot(snapshot),
+      emitAgentsSnapshot: (snapshot) => windowManager?.handleAgentsSnapshot(snapshot),
       emitPrivacySnapshot: (snapshot) => windowManager?.handlePrivacySnapshot(snapshot),
       emitSystemSnapshot: (snapshot) => windowManager?.handleSystemSnapshot(snapshot),
       emitTaskbarSnapshot: (snapshot) => windowManager?.handleTaskbarSnapshot(snapshot)

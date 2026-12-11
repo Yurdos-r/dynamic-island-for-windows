@@ -6,6 +6,7 @@
 //! - stdout: the single writer, fed by an mpsc channel;
 //! - stdin: command reader; EOF exits the process;
 //! - media: owns the SMTC (WinRT) objects;
+//! - agents: polls the AI coding agents' logs/databases while subscribed;
 //! - privacy: MTA thread; waits on RegNotifyChangeKeyValue and on the
 //!   microphone (WASAPI) / camera (MF sensor activity) callbacks' signal.
 //!
@@ -14,6 +15,7 @@
 //! the same; run from a terminal, it prints nothing.
 #![cfg_attr(not(test), windows_subsystem = "windows")]
 
+mod agents;
 mod clipboard;
 mod disk;
 mod gpu;
@@ -96,6 +98,7 @@ fn dispatch_subscriptions(topics: &[Topic], subscribed: bool) {
                 }
             }
             Topic::Privacy => privacy::notify_subscription_changed(),
+            Topic::Agents => agents::notify_subscription_changed(),
             _ => loop_topics = true,
         }
     }
@@ -145,6 +148,7 @@ fn handle_line(line: &str) {
                 hub().send_line(line);
             });
         }
+        Command::AgentsConfigure { id, fields } => agents::configure(id, agents::AgentsConfig::from_command(&fields)),
         Command::Ping { id } => hub().send_line(result_line(&id, true, &[("pong", json!(true))])),
         Command::Unknown { id, cmd } => {
             let error = if cmd.is_empty() { "missing cmd".to_string() } else { format!("unknown command: {cmd}") };

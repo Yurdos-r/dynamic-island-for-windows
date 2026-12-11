@@ -8,7 +8,8 @@ pub const HELPER_VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// Every topic the helper can publish, in a fixed order (also the index order
 /// used by `hub::Topic`).
-pub const TOPICS: [&str; 8] = ["media", "clipboard", "privacy", "taskbar", "gpu", "disk", "keyboard", "process"];
+pub const TOPICS: [&str; 9] =
+    ["media", "clipboard", "privacy", "taskbar", "gpu", "disk", "keyboard", "process", "agents"];
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Command {
@@ -31,6 +32,12 @@ pub enum Command {
     MediaKey {
         id: Value,
         action: String,
+    },
+    /// Settings for the `agents` topic (the raw command object; parsed by
+    /// `agents::AgentsConfig::from_command`).
+    AgentsConfigure {
+        id: Value,
+        fields: serde_json::Map<String, Value>,
     },
     Ping {
         id: Value,
@@ -60,6 +67,7 @@ pub fn parse_command(line: &str) -> Result<Command, String> {
         "media.key" => {
             Command::MediaKey { id, action: obj.get("action").and_then(Value::as_str).unwrap_or("").to_string() }
         }
+        "agents.configure" => Command::AgentsConfigure { id, fields: obj.clone() },
         "ping" => Command::Ping { id },
         _ => Command::Unknown { id, cmd },
     })

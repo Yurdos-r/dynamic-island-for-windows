@@ -35,8 +35,25 @@ export function createModeCardActions(options: ModeCardActionsOptions) {
     return runtime.layout === "top-center" && runtime.systemMonitorEnabled;
   }
 
+  function hasAgentsCard() {
+    return runtime.agentMonitorEnabled && runtime.agentsSnapshot.agents.length > 0;
+  }
+
+  // With no music or privacy capsule, agent status takes the idle capsule
+  // (ahead of the system readings and the clipboard shortcut).
+  function isIdleAgentsActive() {
+    return hasAgentsCard() && !hasMusicCard() && !hasPrivacyIsland();
+  }
+
   function isIdleSystemActive() {
-    return hasSystemCard() && !hasMusicCard() && !hasPrivacyIsland() && !clipboard.hasClipboardItems() && !clipboard.getPendingClipboardItem();
+    return (
+      hasSystemCard() &&
+      !isIdleAgentsActive() &&
+      !hasMusicCard() &&
+      !hasPrivacyIsland() &&
+      !clipboard.hasClipboardItems() &&
+      !clipboard.getPendingClipboardItem()
+    );
   }
 
   function getAvailableCardModes(): IslandMode[] {
@@ -44,6 +61,7 @@ export function createModeCardActions(options: ModeCardActionsOptions) {
       hasClipboardCard: hasClipboardCard(),
       hasMusicCard: hasMusicCard(),
       hasPrivacyIsland: hasPrivacyIsland(),
+      hasAgentsCard: hasAgentsCard(),
       hasSystemCard: hasSystemCard(),
       systemMediaActive: runtime.systemMediaActive
     });
@@ -78,6 +96,8 @@ export function createModeCardActions(options: ModeCardActionsOptions) {
 
   return {
     getAvailableCardModes,
+    hasAgentsCard,
+    isIdleAgentsActive,
     hasClipboardCard,
     hasMusicCard,
     hasPrivacyIsland,

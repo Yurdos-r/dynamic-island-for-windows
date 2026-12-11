@@ -440,6 +440,10 @@ export function createIslandWindowManager(options: IslandWindowManagerOptions) {
     }
   }
 
+  function handleAgentsSnapshot(snapshot: unknown) {
+    main.send(IPC_CHANNELS.agentsUpdate, snapshot);
+  }
+
   function handleTaskbarSnapshot(snapshot: Snapshot) {
     layoutPolicy.applyTaskbarVisibility(snapshot?.visible);
 
@@ -471,6 +475,7 @@ export function createIslandWindowManager(options: IslandWindowManagerOptions) {
     getCurrentMode: () => main.mode,
     getMainWindow: () => main.window,
     getUiSettings: layoutPolicy.getUiSettings,
+    handleAgentsSnapshot,
     handleClipboardSnapshot,
     handleKeyboardLockSnapshot,
     handleMainRendererReady,

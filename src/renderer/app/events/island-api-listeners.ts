@@ -33,6 +33,10 @@ export function registerIslandApiListeners(context: IslandApiListenerContext) {
     context.onKeyboardLockUpdate(snapshot);
   });
 
+  island?.onAgentsUpdate((snapshot) => {
+    context.onAgentsUpdate(snapshot);
+  });
+
   island?.onLayoutChanged((settings) => {
     context.onLayoutChanged(settings);
   });

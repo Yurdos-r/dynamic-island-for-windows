@@ -17,7 +17,7 @@ import readline from "node:readline";
 
 export const SIDECAR_PROTOCOL_VERSION = 1;
 
-export type SidecarTopic = "media" | "clipboard" | "privacy" | "taskbar" | "gpu" | "disk" | "keyboard" | "process";
+export type SidecarTopic = "media" | "clipboard" | "privacy" | "taskbar" | "gpu" | "disk" | "keyboard" | "process" | "agents";
 
 export type SidecarValue = Record<string, any>;
 

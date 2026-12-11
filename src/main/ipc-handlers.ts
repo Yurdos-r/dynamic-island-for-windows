@@ -30,6 +30,8 @@ interface IslandIpcHandlerOptions {
   applySystemMonitorEnabled?: (enabled: boolean) => unknown;
   applyKeyboardLockHintsEnabled?: (enabled: boolean) => unknown;
   applyStartupEnabled?: (enabled: boolean) => unknown;
+  applyAgentMonitorEnabled?: (enabled: boolean) => unknown;
+  applyAgentWebhookEnabled?: (enabled: boolean) => unknown;
   setMainInteracting?: (interacting: boolean) => unknown;
   setSystemInteracting?: (interacting: boolean) => unknown;
   controlMedia?: (action: MediaControlAction) => Awaitable<MediaControlResult>;
@@ -53,7 +55,14 @@ function registerIslandIpcHandlers(options: IslandIpcHandlerOptions) {
   const getCurrentMode = options.getCurrentMode || ((): IslandMode => "idle");
   const getUiSettings =
     options.getUiSettings ||
-    ((): UiSettings => ({ layout: "top-center", systemMonitorEnabled: true, keyboardLockHintsEnabled: true, startupEnabled: false }));
+    ((): UiSettings => ({
+      layout: "top-center",
+      systemMonitorEnabled: true,
+      keyboardLockHintsEnabled: true,
+      startupEnabled: false,
+      agentMonitorEnabled: true,
+      agentWebhookEnabled: false
+    }));
   const onMainRendererReady = options.onMainRendererReady || (() => {});
   const onSystemRendererReady = options.onSystemRendererReady || (() => {});
 
@@ -124,6 +133,22 @@ function registerIslandIpcHandlers(options: IslandIpcHandlerOptions) {
     }
 
     return options.applyStartupEnabled?.(Boolean(enabled));
+  });
+
+  ipcMain.handle(IPC_CHANNELS.setAgentMonitor, (event, enabled: unknown) => {
+    if (!assertMainFrameSender(event)) {
+      return getUiSettings().agentMonitorEnabled;
+    }
+
+    return options.applyAgentMonitorEnabled?.(Boolean(enabled));
+  });
+
+  ipcMain.handle(IPC_CHANNELS.setAgentWebhook, (event, enabled: unknown) => {
+    if (!assertMainFrameSender(event)) {
+      return getUiSettings().agentWebhookEnabled;
+    }
+
+    return options.applyAgentWebhookEnabled?.(Boolean(enabled));
   });
 
   ipcMain.handle(IPC_CHANNELS.setInteracting, (event, interacting) => {

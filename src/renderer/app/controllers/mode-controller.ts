@@ -7,6 +7,7 @@ interface CardAvailability {
   hasClipboardCard: boolean;
   hasMusicCard: boolean;
   hasPrivacyIsland: boolean;
+  hasAgentsCard: boolean;
   hasSystemCard: boolean;
   systemMediaActive: boolean;
 }
@@ -17,7 +18,8 @@ export function resolveRendererModeForMediaState(nextMode: IslandMode, state: Mo
     nextMode === "clipboard-prompt" ||
     nextMode === "keyboard-lock" ||
     nextMode === "settings" ||
-    nextMode === "system"
+    nextMode === "system" ||
+    nextMode === "agents"
   ) {
     return nextMode;
   }
@@ -44,6 +46,10 @@ export function getAvailableCardModesForState(availability: CardAvailability): I
     modes.push("privacy-expanded");
   }
 
+  if (availability.hasAgentsCard) {
+    modes.push("agents");
+  }
+
   if (availability.hasClipboardCard) {
     modes.push("clipboard");
   }
@@ -56,7 +62,14 @@ export function getAvailableCardModesForState(availability: CardAvailability): I
 }
 
 export function isCardMode(mode: IslandMode) {
-  return mode === "expanded" || mode === "privacy-expanded" || mode === "clipboard" || mode === "settings" || mode === "system";
+  return (
+    mode === "expanded" ||
+    mode === "privacy-expanded" ||
+    mode === "clipboard" ||
+    mode === "settings" ||
+    mode === "system" ||
+    mode === "agents"
+  );
 }
 
 export function isTransparentIdleMode(mode: IslandMode) {

@@ -28,6 +28,9 @@ export interface ViewSyncContext {
   systemMonitorEnabled: boolean;
   keyboardLockHintsEnabled: boolean;
   startupEnabled: boolean;
+  readonly agentMonitorEnabled: boolean;
+  readonly agentWebhookEnabled: boolean;
+  readonly agentsSnapshot: AgentsSnapshot;
   keyboardLockHint: KeyboardLockHint | undefined;
   systemSnapshot: SystemSnapshot;
   privacyExpanded: boolean;
@@ -42,6 +45,7 @@ export interface ViewSyncContext {
   getAvailableCardModes(): IslandMode[];
   hasClipboardItems(): boolean;
   isIdleSystemActive(): boolean;
+  isIdleAgentsActive(): boolean;
   formatTime(seconds: number): string;
   progressPercent(): string;
   getClipboardPreviewText(): string;

@@ -9,6 +9,9 @@ import { createRendererActions, type RendererActions } from "./actions/renderer-
 import { readInitialGlassIntensity, readInitialGlassStyle } from "./actions/settings-actions";
 import { registerIslandApiListeners, registerRendererEvents } from "./event-binder";
 import { advancePlaybackClock, createPlaybackTicker } from "./playback-ticker";
+import { createAgentClock } from "./agents/agent-clock";
+import { summarizeAgents } from "./agents/agent-format";
+import { updateAgentTimes } from "./sync/agents-sync";
 import { createIslandUpdateHandlers } from "./update-handlers";
 import { renderLyricsListView, prewarmExpandedLayerView, syncRendererView } from "./view-sync";
 import { renderIslandTemplate } from "./views/template-view";
@@ -30,6 +33,8 @@ let actions: RendererActions;
 let playbackTicker: ReturnType<typeof createPlaybackTicker> | undefined;
 // Whether the position was advancing since runtime.lastPlaybackSyncTime.
 let playbackClockRunning = false;
+// Ticks the agent time readouts only while a live one is on screen.
+const agentClock = createAgentClock(() => updateAgentTimes(app, Date.now()));
 
 function renderTemplate() {
   renderIslandTemplate({
@@ -67,6 +72,7 @@ function createCurrentViewSyncContext() {
       getAvailableCardModes: actions.getAvailableCardModes,
       hasClipboardItems: actions.hasClipboardItems,
       isIdleSystemActive: actions.isIdleSystemActive,
+      isIdleAgentsActive: actions.isIdleAgentsActive,
       formatTime: actions.formatTime,
       progressPercent: actions.progressPercent,
       getClipboardPreviewText: actions.getClipboardPreviewText,
@@ -93,6 +99,8 @@ function syncUi() {
   // place that starts or stops the ticker. Progress and lyrics are only on
   // screen in the expanded card.
   playbackTicker?.update(playbackClockRunning && runtime.mode === "expanded");
+  const agentCapsuleShown = actions.isIdleAgentsActive() && (runtime.mode === "idle" || runtime.mode === "peek");
+  agentClock.update(summarizeAgents(runtime.agentsSnapshot).live && (agentCapsuleShown || runtime.mode === "agents"));
 }
 
 function prewarmExpandedLayer() {
@@ -137,5 +145,6 @@ registerIslandApiListeners({
   onClipboardUpdate: islandUpdateHandlers.handleClipboardUpdate,
   onSystemUpdate: islandUpdateHandlers.handleSystemUpdate,
   onKeyboardLockUpdate: islandUpdateHandlers.handleKeyboardLockUpdate,
+  onAgentsUpdate: islandUpdateHandlers.handleAgentsUpdate,
   onLayoutChanged: actions.applyUiSettings
 });

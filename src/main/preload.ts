@@ -61,6 +61,8 @@ const api: IslandApi = {
   setLayout: (layout) => ipcRenderer.invoke(IPC_CHANNELS.setLayout, safeLayout(layout)),
   setSystemMonitor: (enabled) => ipcRenderer.invoke(IPC_CHANNELS.setSystemMonitor, Boolean(enabled)),
   setKeyboardLockHints: (enabled) => ipcRenderer.invoke(IPC_CHANNELS.setKeyboardLockHints, Boolean(enabled)),
+  setAgentMonitor: (enabled) => ipcRenderer.invoke(IPC_CHANNELS.setAgentMonitor, Boolean(enabled)),
+  setAgentWebhook: (enabled) => ipcRenderer.invoke(IPC_CHANNELS.setAgentWebhook, Boolean(enabled)),
   setStartup: (enabled) => ipcRenderer.invoke(IPC_CHANNELS.setStartup, Boolean(enabled)),
   writeClipboardText: (text) => ipcRenderer.invoke(IPC_CHANNELS.clipboardWrite, typeof text === "string" ? text : ""),
   acceptClipboardPending: (id) => ipcRenderer.invoke(IPC_CHANNELS.clipboardAcceptPending, safeId(id)),
@@ -74,6 +76,7 @@ const api: IslandApi = {
   onClipboardUpdate: (callback) => subscribe(IPC_CHANNELS.clipboardUpdate, callback, passThrough),
   onSystemUpdate: (callback) => subscribe(IPC_CHANNELS.systemUpdate, callback, passThrough),
   onKeyboardLockUpdate: (callback) => subscribe(IPC_CHANNELS.keyboardLockUpdate, callback, passThrough),
+  onAgentsUpdate: (callback) => subscribe(IPC_CHANNELS.agentsUpdate, callback, passThrough),
   onLayoutChanged: (callback) => subscribe(IPC_CHANNELS.layoutChanged, callback, passThrough)
 };
 

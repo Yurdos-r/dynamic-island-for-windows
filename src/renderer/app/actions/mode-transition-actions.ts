@@ -62,6 +62,8 @@ export function createModeTransitionActions(options: ModeTransitionActionsOption
     clearInactiveMediaState: transitionTimers.clearInactiveMediaState,
     clearPriorityTransition: priorityTransition.clearPriorityTransition,
     getAvailableCardModes: cardActions.getAvailableCardModes,
+    hasAgentsCard: cardActions.hasAgentsCard,
+    isIdleAgentsActive: cardActions.isIdleAgentsActive,
     hasClipboardCard: cardActions.hasClipboardCard,
     hasMusicCard: cardActions.hasMusicCard,
     hasPrivacyIsland: cardActions.hasPrivacyIsland,

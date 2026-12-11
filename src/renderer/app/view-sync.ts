@@ -1,4 +1,5 @@
 import { syncSystemView } from "../system-view";
+import { syncAgentsSurface } from "./sync/agents-sync";
 import { syncAppShellDataset } from "./sync/app-shell-sync";
 import { syncCardPager } from "./sync/card-pager-sync";
 import { syncClipboardSurface } from "./sync/clipboard-sync";
@@ -22,6 +23,7 @@ export function syncRendererView(context: ViewSyncContext) {
   syncKeyboardLockHint(context);
   syncSettingsSurface(context);
   syncSystemView(context.app, context.systemSnapshot, { card: context.mode === "system" });
+  syncAgentsSurface(context);
   syncCardPager(context, cardModes, cardIndex);
 }
 

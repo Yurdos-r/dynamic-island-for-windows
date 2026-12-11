@@ -8,7 +8,7 @@ function handleSettingsClick(
 ) {
   if (action === "settings-nav") {
     const page = actionElement?.dataset.page;
-    if (page === "appearance" || page === "layout" || page === "monitor") {
+    if (page === "appearance" || page === "layout" || page === "monitor" || page === "agents") {
       context.setSettingsPage(page);
     }
     return;
@@ -55,6 +55,18 @@ function handleSettingsClick(
 
   if (action === "toggle-startup") {
     context.setStartupEnabled(!context.startupEnabled);
+    return;
+  }
+
+  if (action === "toggle-agent-monitor") {
+    context.setAgentMonitorEnabled(!context.agentMonitorEnabled);
+    return;
+  }
+
+  if (action === "toggle-agent-webhook") {
+    if (context.agentMonitorEnabled) {
+      context.setAgentWebhookEnabled(!context.agentWebhookEnabled);
+    }
     return;
   }
 
@@ -144,8 +156,10 @@ function handleMediaAction(context: RendererEventContext, action: string | undef
 }
 
 function handleModeAction(context: RendererEventContext, action: string | undefined) {
-  if (action === "open-quick") {
-    if (context.canUseClipboardCard() && context.hasClipboardItems() && !context.systemMediaActive && !context.privacyState.active) {
+  if (action === "open-quick" || action === "open-agents") {
+    if (context.isIdleAgentsActive()) {
+      context.openAgentsCard();
+    } else if (context.canUseClipboardCard() && context.hasClipboardItems() && !context.systemMediaActive && !context.privacyState.active) {
       context.openClipboardCard();
     } else if (context.systemMediaActive) {
       context.setMode("hover");
@@ -199,6 +213,11 @@ export function registerClickEvents(context: RendererEventContext) {
 
     if (context.mode === "system") {
       context.closeSystemCard();
+      return;
+    }
+
+    if (context.mode === "agents") {
+      context.closeAgentsCard();
       return;
     }
 

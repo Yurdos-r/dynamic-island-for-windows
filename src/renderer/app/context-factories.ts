@@ -9,6 +9,7 @@ interface ViewSyncHelpers {
   getAvailableCardModes(): IslandMode[];
   hasClipboardItems(): boolean;
   isIdleSystemActive(): boolean;
+  isIdleAgentsActive(): boolean;
   formatTime(seconds: number): string;
   progressPercent(): string;
   getClipboardPreviewText(): string;
@@ -82,6 +83,9 @@ export function createViewSyncContext(options: ViewSyncContextOptions): ViewSync
     set keyboardLockHintsEnabled(value: boolean) { runtime.keyboardLockHintsEnabled = value; },
     get startupEnabled() { return runtime.startupEnabled; },
     set startupEnabled(value: boolean) { runtime.startupEnabled = value; },
+    get agentMonitorEnabled() { return runtime.agentMonitorEnabled; },
+    get agentWebhookEnabled() { return runtime.agentWebhookEnabled; },
+    get agentsSnapshot() { return runtime.agentsSnapshot; },
     get keyboardLockHint() { return runtime.keyboardLockHint; },
     set keyboardLockHint(value: KeyboardLockHint | undefined) { runtime.keyboardLockHint = value; },
     get systemSnapshot() { return runtime.systemSnapshot; },
@@ -115,8 +119,13 @@ interface RendererEventActions {
   setSystemMonitorEnabled(enabled: boolean): void;
   setKeyboardLockHintsEnabled(enabled: boolean): void;
   setStartupEnabled(enabled: boolean): void;
+  setAgentMonitorEnabled(enabled: boolean): void;
+  setAgentWebhookEnabled(enabled: boolean): void;
   closeSettings(): void;
   closeSystemCard(): void;
+  openAgentsCard(): void;
+  closeAgentsCard(): void;
+  isIdleAgentsActive(): boolean;
   togglePrivacyDetail(): void;
   openClipboardCard(): void;
   acceptClipboardPrompt(restoreAfterAccept?: boolean): Promise<void>;
@@ -177,6 +186,8 @@ export function createRendererEventContext(options: RendererEventContextOptions)
     set keyboardLockHintsEnabled(value: boolean) { runtime.keyboardLockHintsEnabled = value; },
     get startupEnabled() { return runtime.startupEnabled; },
     set startupEnabled(value: boolean) { runtime.startupEnabled = value; },
+    get agentMonitorEnabled() { return runtime.agentMonitorEnabled; },
+    get agentWebhookEnabled() { return runtime.agentWebhookEnabled; },
     get privacyState() { return runtime.privacyState; },
     set privacyState(value: PrivacySnapshot) { runtime.privacyState = value; },
     get systemMediaActive() { return runtime.systemMediaActive; },
