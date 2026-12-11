@@ -1,6 +1,6 @@
 {
   "name": "dynamic-island-for-windows",
-  "version": "0.1.8",
+  "version": "0.2.0",
   "description": "A Windows-first Dynamic Island prototype inspired by Ripple.",
   "main": "dist-electron/main.js",
   "author": "Open Tools",
@@ -20,6 +20,7 @@
     "build": "tsc --noEmit && vite build && npm run build:main",
     "build:main": "node scripts/build-main.mjs",
     "build:native": "node scripts/build-native.mjs",
+    "pack:plugin": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/pack-plugin.ps1",
     "test": "vitest run",
     "check": "npm run test && npm run build",
     "dist:portable": "npm run build && npm run build:native && electron-builder --win portable",

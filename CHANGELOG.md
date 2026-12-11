@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 - 2026-12-11
 
 ### Performance
 
@@ -92,6 +92,7 @@
 ### Tooling
 
 - `scripts/measure-usage.ps1` and `ISLAND_COUNT_SPAWNS=1` for measuring memory, CPU, and spawned processes.
+- `npm run pack:plugin` builds `release/DynamicIslandBridge.plugin` for the GitHub release.
 - GitHub Actions CI on Windows, including `cargo fmt --check`, `cargo test` and the helper build; the JS
   tests then also run against the real `island-helper.exe`.
 
