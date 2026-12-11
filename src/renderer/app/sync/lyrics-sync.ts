@@ -44,7 +44,11 @@ export function renderLyricsListView(context: ViewSyncContext) {
     );
   }
 
-  syncLyricsState(context);
+  // Lyrics are only visible in the expanded card; moving the active line while
+  // collapsed restarted its transitions and re-centered the list for nothing.
+  if (context.mode === "expanded") {
+    syncLyricsState(context);
+  }
 }
 
 function queueLyricsCentering(context: ViewSyncContext) {

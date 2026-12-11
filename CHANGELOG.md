@@ -14,7 +14,11 @@
 - The system monitor window only exists in the classic layout with the system monitor on. In the default top-center
   layout, or with the monitor off, its renderer process is no longer kept alive off-screen; it is created and
   closed as those settings change.
-- The renderer's 250 ms progress ticker only runs while media is playing.
+- The renderer's 250 ms progress ticker only runs while media is playing and the expanded card (the only place
+  the progress bar, time, and lyrics are shown) is open. Before, every tick restarted the progress bar's width
+  transition even with the island collapsed, so the renderer laid out about 70 frames a second during playback.
+  The position is now computed from the last media update when the card opens. Collapsed playback dropped from
+  about 5.2 % to 1.4 % of a core, close to idle.
 - The NetEase "is it running" check is cached for 5 s instead of starting `tasklist.exe` on every media poll
   (about 200 processes per minute).
 - The NetEase bridge long-polls for commands and pushes snapshots only on change or as a 3 s heartbeat. With the

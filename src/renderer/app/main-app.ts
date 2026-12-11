@@ -8,7 +8,7 @@ import {
 import { createRendererActions, type RendererActions } from "./actions/renderer-actions";
 import { readInitialGlassIntensity, readInitialGlassStyle } from "./actions/settings-actions";
 import { registerIslandApiListeners, registerRendererEvents } from "./event-binder";
-import { createPlaybackTicker } from "./playback-ticker";
+import { advancePlaybackClock, createPlaybackTicker } from "./playback-ticker";
 import { createIslandUpdateHandlers } from "./update-handlers";
 import { renderLyricsListView, prewarmExpandedLayerView, syncRendererView } from "./view-sync";
 import { renderIslandTemplate } from "./views/template-view";
@@ -28,6 +28,8 @@ const runtime = createRendererRuntimeState({
 });
 let actions: RendererActions;
 let playbackTicker: ReturnType<typeof createPlaybackTicker> | undefined;
+// Whether the position was advancing since runtime.lastPlaybackSyncTime.
+let playbackClockRunning = false;
 
 function renderTemplate() {
   renderIslandTemplate({
@@ -84,10 +86,13 @@ function renderLyricsList() {
 }
 
 function syncUi() {
+  advancePlaybackClock(runtime, playbackClockRunning, window.performance.now(), actions.clampProgressSeconds);
+  playbackClockRunning = runtime.systemMediaActive && runtime.playing;
   syncRendererView(createCurrentViewSyncContext());
-  // Every playing/paused/media change ends in a sync, so this is the one place
-  // that starts or stops the progress ticker.
-  playbackTicker?.update(runtime.systemMediaActive && runtime.playing);
+  // Every playing/paused/media/mode change ends in a sync, so this is the one
+  // place that starts or stops the ticker. Progress and lyrics are only on
+  // screen in the expanded card.
+  playbackTicker?.update(playbackClockRunning && runtime.mode === "expanded");
 }
 
 function prewarmExpandedLayer() {
@@ -116,9 +121,7 @@ const islandUpdateHandlers = createIslandUpdateHandlers({
   actions
 });
 
-playbackTicker = createPlaybackTicker(islandUpdateHandlers.handlePlaybackTick, () => {
-  runtime.lastPlaybackSyncTime = window.performance.now();
-});
+playbackTicker = createPlaybackTicker(queueSync);
 
 renderTemplate();
 actions.applyGlassIntensityToFilter();

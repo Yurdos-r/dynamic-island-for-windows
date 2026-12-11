@@ -217,3 +217,20 @@ The change stays as a cleanup. What the loop does show is that the expensive par
 (about half a core while the island morphs continuously), and that the GPU process keeps about 100 MB after
 animating that it does not return while idle. Real use animates a few times a minute at most.
 
+### Playback with the island collapsed
+
+The first measurement with media playing (a silent SMTC session, island collapsed) showed about 5 % of a core,
+against about 1 % idle. A CDP trace found the renderer producing ~70 frames a second: every 250 ms progress
+tick wrote the progress bar's `width`, which has a 120 ms width transition, so the bar animated (and forced a
+layout) on every frame even though it is only visible in the expanded card. The ticker now runs only while
+the card is open, the bar, time, and lyric highlight are only written in that mode, and the position is
+advanced from the last media update whenever the UI syncs.
+
+| Collapsed, playing, 40–60 s | Before | After |
+|---|---:|---:|
+| Renderer frames (3 s trace) | 218 | 6 (the monitor's once-a-second update) |
+| Total CPU (% of one core) | 5.2 % | 1.4 % |
+| Total private memory | 209 MB | 212 MB |
+
+Opening the card 11 s into a track showed `0:11` on its first frame.
+

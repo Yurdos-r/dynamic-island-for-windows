@@ -6,24 +6,13 @@ import type { ViewSyncContext } from "./view-sync-context";
 export function syncMediaSurface(context: ViewSyncContext) {
   setText(context, '[data-field="track-title"]', context.track.title);
   setText(context, '[data-field="track-artist"]', context.track.artist);
-  setText(context, '[data-field="elapsed-time"]', context.formatTime(context.progressSeconds));
   setText(context, '[data-field="duration-time"]', context.formatTime(context.track.durationSeconds));
   renderLyricsListView(context);
-
-  const progressTrack = context.app.querySelector<HTMLElement>(".progress-track");
-  if (progressTrack) {
-    setAttr(progressTrack, "aria-valuemax", context.track.durationSeconds.toString());
-    setAttr(progressTrack, "aria-valuenow", Math.round(context.progressSeconds).toString());
-    setAttr(
-      progressTrack,
-      "aria-valuetext",
-      `${context.formatTime(context.progressSeconds)} / ${context.formatTime(context.track.durationSeconds)}`
-    );
-  }
-
-  const progressFill = context.app.querySelector<HTMLElement>('[data-field="progress-fill"]');
-  if (progressFill) {
-    setStyle(progressFill, "width", context.progressPercent());
+  // The position only shows in the expanded card. Writing it while collapsed
+  // still restarted the bar's width transition on every sync (a layout per
+  // frame), so it is brought up to date when the card opens instead.
+  if (context.mode === "expanded") {
+    syncPlaybackPosition(context);
   }
 
   const albumArt = context.app.querySelector<HTMLElement>(".shared-album-art");
@@ -41,4 +30,24 @@ export function syncMediaSurface(context: ViewSyncContext) {
   context.app.querySelectorAll<HTMLButtonElement>('[data-action="favorite-track"]').forEach((button) => {
     setAttr(button, "aria-pressed", context.favorited ? "true" : "false");
   });
+}
+
+function syncPlaybackPosition(context: ViewSyncContext) {
+  setText(context, '[data-field="elapsed-time"]', context.formatTime(context.progressSeconds));
+
+  const progressTrack = context.app.querySelector<HTMLElement>(".progress-track");
+  if (progressTrack) {
+    setAttr(progressTrack, "aria-valuemax", context.track.durationSeconds.toString());
+    setAttr(progressTrack, "aria-valuenow", Math.round(context.progressSeconds).toString());
+    setAttr(
+      progressTrack,
+      "aria-valuetext",
+      `${context.formatTime(context.progressSeconds)} / ${context.formatTime(context.track.durationSeconds)}`
+    );
+  }
+
+  const progressFill = context.app.querySelector<HTMLElement>('[data-field="progress-fill"]');
+  if (progressFill) {
+    setStyle(progressFill, "width", context.progressPercent());
+  }
 }

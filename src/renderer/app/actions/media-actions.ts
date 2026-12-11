@@ -35,6 +35,8 @@ export function createMediaActions(options: MediaActionsOptions) {
 
   function setProgressPreview(seconds: number) {
     runtime.progressSeconds = clampProgressSeconds(seconds);
+    // Re-anchor so the playback clock counts from this position.
+    runtime.lastPlaybackSyncTime = window.performance.now();
     queueSync();
   }
 
@@ -82,6 +84,7 @@ export function createMediaActions(options: MediaActionsOptions) {
 
     runtime.playing = true;
     runtime.progressSeconds = 0;
+    runtime.lastPlaybackSyncTime = window.performance.now();
     queueSync();
     void island?.controlMedia(action);
   }
