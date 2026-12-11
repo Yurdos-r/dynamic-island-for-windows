@@ -57,19 +57,7 @@ export function createMediaUpdateHandlers(options: IslandUpdateHandlerOptions) {
     actions.queueSync();
   }
 
-  function handlePlaybackTick() {
-    const now = window.performance.now();
-
-    if (runtime.systemMediaActive && runtime.playing && !runtime.draggingProgress) {
-      const elapsedSeconds = Math.max(0, Math.min((now - runtime.lastPlaybackSyncTime) / 1000, 1));
-      actions.setProgress(runtime.progressSeconds + elapsedSeconds);
-    }
-
-    runtime.lastPlaybackSyncTime = now;
-  }
-
   return {
-    handleMediaUpdate,
-    handlePlaybackTick
+    handleMediaUpdate
   };
 }

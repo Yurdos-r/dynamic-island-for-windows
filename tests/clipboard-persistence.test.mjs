@@ -1,8 +1,8 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { createRequire } from "node:module";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createClipboardMonitor, sanitizeClipboardHistoryItems } from "../src/main/clipboard";
 
 vi.mock("electron", () => ({
   app: {
@@ -14,11 +14,6 @@ vi.mock("electron", () => ({
   }
 }));
 
-const require = createRequire(import.meta.url);
-const {
-  createClipboardMonitor,
-  sanitizeClipboardHistoryItems
-} = require("../src/main/clipboard");
 
 function createTempHistoryPath() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "dynamic-island-clipboard-"));
@@ -210,12 +205,33 @@ describe("clipboard persistence", () => {
 
     monitor.stop();
   });
+});
 
-  it("does not filter repeated clipboard text inside the native helper", () => {
-    const helperScript = fs.readFileSync(path.join(process.cwd(), "src/main/native-clipboard-helper.ps1"), "utf8");
+describe("clipboard logging", () => {
+  it("logs lengths, never the copied text", async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "dynamic-island-clipboard-log-"));
+    const logged = [];
+    let onText;
+    const monitor = createClipboardMonitor({
+      platform: "win32",
+      historyPath: path.join(dir, "clipboard-history.json"),
+      clipboardApi: { readText: () => "", writeText: () => {} },
+      logStartup: (event, details) => logged.push([event, details]),
+      createNativeClipboardListener: (listenerOptions) => {
+        onText = listenerOptions.onText;
+        return { start: () => true, stop() {} };
+      }
+    });
 
-    expect(helperScript).not.toMatch(/\$script:lastText/);
-    expect(helperScript).not.toMatch(/\$text\s+-eq\s+\$script:lastText/);
-    expect(helperScript).toContain('type = "clipboard"');
+    monitor.start();
+    onText("hunter2-secret-token", "win32-clipboard-listener");
+    monitor.acceptPending();
+
+    const text = JSON.stringify(logged);
+    expect(text).toContain("clipboard-pending");
+    expect(text).toContain("clipboard-commit");
+    expect(text).not.toContain("hunter2");
+    monitor.stop();
+    fs.rmSync(dir, { recursive: true, force: true });
   });
 });

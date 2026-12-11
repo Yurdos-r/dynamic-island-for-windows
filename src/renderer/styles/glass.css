@@ -13,8 +13,6 @@
     0 14px 34px rgba(0, 0, 0, 0.38),
     0 0 0 1px rgba(56, 189, 248, 0.12),
     inset 0 0 0 1px rgba(255, 255, 255, 0.04);
-  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
   contain: layout paint style;
   pointer-events: auto;
   transform: translateZ(0);
@@ -28,14 +26,13 @@
     transform 380ms var(--ease-spring-soft),
     background 180ms var(--transition-soft),
     border-color 180ms var(--transition-soft),
-    box-shadow 180ms var(--transition-soft),
-    backdrop-filter 260ms var(--transition-soft),
-    -webkit-backdrop-filter 260ms var(--transition-soft);
+    box-shadow 180ms var(--transition-soft);
 }
 
 /* ============================================================
    Glass styles only override material properties on .island-shell: background,
-   border, shadow, and backdrop-filter. Size, radius, layout, and motion stay in
+   border, and shadow. (No backdrop-filter: the window is transparent, so there
+   is nothing behind the island for it to blur; it only cost GPU work.) Size, radius, layout, and motion stay in
    the state/layout styles. Liquid styles match the existing idle selector
    specificity and appear later, so they win predictably.
    ============================================================ */
@@ -54,8 +51,6 @@
     inset 1px 0 1px rgba(255, 255, 255, 0.2),
     inset -1px 0 1px rgba(255, 255, 255, 0.2),
     inset 0 -16px 28px -22px rgba(0, 0, 0, 0.5);
-  backdrop-filter: blur(var(--glass-blur)) saturate(calc(var(--glass-saturate) * 1.28)) brightness(1.05);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(calc(var(--glass-saturate) * 1.28)) brightness(1.05);
 }
 
 #app[data-glass="liquid-css"] .island-shell::before {
@@ -86,8 +81,6 @@
     inset 0 1px 1.5px rgba(255, 255, 255, 0.6),
     inset 0 0 0 1px rgba(255, 255, 255, 0.06),
     inset 0 -16px 28px -22px rgba(0, 0, 0, 0.5);
-  backdrop-filter: url(#liquid-glass-displace) blur(calc(var(--glass-blur) * 0.3)) saturate(calc(var(--glass-saturate) * 1.15)) brightness(1.06);
-  -webkit-backdrop-filter: blur(calc(var(--glass-blur) * 0.3)) saturate(calc(var(--glass-saturate) * 1.15)) brightness(1.06);
 }
 
 #app[data-glass="liquid-svg"] .island-shell::after {
@@ -108,21 +101,8 @@
     linear-gradient(135deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.045) 42%, rgba(255, 255, 255, 0.1)),
     rgba(8, 13, 22, 0.58);
   border-color: rgba(255, 255, 255, 0.24);
-  backdrop-filter: blur(calc(var(--glass-blur) + 10px)) saturate(calc(var(--glass-saturate) * 1.22)) brightness(0.96);
-  -webkit-backdrop-filter: blur(calc(var(--glass-blur) + 10px)) saturate(calc(var(--glass-saturate) * 1.22)) brightness(0.96);
 }
 
-#app[data-glass="liquid-svg"][data-mode="hover"] .island-shell,
-#app[data-glass="liquid-svg"][data-mode="peek"] .island-shell,
-#app[data-glass="liquid-svg"][data-mode="keyboard-lock"] .island-shell,
-#app[data-glass="liquid-svg"][data-mode="privacy-expanded"] .island-shell,
-#app[data-glass="liquid-svg"][data-mode="expanded"] .island-shell,
-#app[data-glass="liquid-svg"][data-mode="clipboard"] .island-shell,
-#app[data-glass="liquid-svg"][data-mode="settings"] .island-shell,
-#app[data-glass="liquid-svg"][data-mode="system"] .island-shell {
-  backdrop-filter: url(#liquid-glass-displace) blur(calc(var(--glass-blur) * 0.62)) saturate(calc(var(--glass-saturate) * 1.22)) brightness(0.96);
-  -webkit-backdrop-filter: blur(calc(var(--glass-blur) + 10px)) saturate(calc(var(--glass-saturate) * 1.22)) brightness(0.96);
-}
 
 /* Capsule morphs (idle / peek / hover / privacy) have generous room inside
    the stage window, so they get the full underdamped spring; the visible
@@ -142,9 +122,7 @@
     transform 420ms var(--ease-spring),
     background 180ms var(--transition-soft),
     border-color 180ms var(--transition-soft),
-    box-shadow 180ms var(--transition-soft),
-    backdrop-filter 260ms var(--transition-soft),
-    -webkit-backdrop-filter 260ms var(--transition-soft);
+    box-shadow 180ms var(--transition-soft);
 }
 
 #app[data-media-active="false"][data-mode="idle"] .island-shell::before,
@@ -181,9 +159,7 @@
     transform 560ms cubic-bezier(0.22, 1, 0.36, 1),
     background 220ms var(--transition-soft),
     border-color 220ms var(--transition-soft),
-    box-shadow 260ms var(--transition-soft),
-    backdrop-filter 320ms var(--transition-soft),
-    -webkit-backdrop-filter 320ms var(--transition-soft);
+    box-shadow 260ms var(--transition-soft);
 }
 
 #app[data-returning-from-clipboard="true"] .island-shell {
@@ -195,9 +171,7 @@
     transform 580ms cubic-bezier(0.22, 1, 0.36, 1),
     background 220ms ease,
     border-color 220ms ease,
-    box-shadow 300ms ease,
-    backdrop-filter 320ms ease,
-    -webkit-backdrop-filter 320ms ease;
+    box-shadow 300ms ease;
 }
 
 #app[data-entering-clipboard="true"] .island-shell {
@@ -208,9 +182,7 @@
     transform 440ms cubic-bezier(0.18, 0.9, 0.22, 1),
     background 220ms ease,
     border-color 220ms ease,
-    box-shadow 260ms ease,
-    backdrop-filter 300ms ease,
-    -webkit-backdrop-filter 300ms ease;
+    box-shadow 260ms ease;
 }
 
 .island-shell::after {
@@ -260,8 +232,6 @@
     0 0 0 1px rgba(255, 255, 255, 0.06),
     inset 0 1px 0 rgba(255, 255, 255, 0.24),
     inset 0 -1px 0 rgba(255, 255, 255, 0.06);
-  backdrop-filter: blur(22px) saturate(1.55);
-  -webkit-backdrop-filter: blur(22px) saturate(1.55);
 }
 
 #app[data-media-active="false"][data-mode="peek"] .island-shell {

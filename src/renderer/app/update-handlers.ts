@@ -7,7 +7,7 @@ import type { IslandUpdateHandlerOptions } from "./updates/update-handler-types"
 
 export function createIslandUpdateHandlers(options: IslandUpdateHandlerOptions) {
   const { actions } = options;
-  const { handleMediaUpdate, handlePlaybackTick } = createMediaUpdateHandlers(options);
+  const { handleMediaUpdate } = createMediaUpdateHandlers(options);
   const handlePrivacyUpdate = createPrivacyUpdateHandler(options);
   const handleClipboardUpdate = createClipboardUpdateHandler(options);
   const handleKeyboardLockUpdate = createKeyboardLockUpdateHandler(options);
@@ -22,7 +22,6 @@ export function createIslandUpdateHandlers(options: IslandUpdateHandlerOptions) 
     handleKeyboardLockUpdate,
     handleMediaUpdate,
     handleModeRequest,
-    handlePlaybackTick,
     handlePrivacyUpdate,
     handleSystemUpdate
   };

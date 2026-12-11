@@ -1,4 +1,5 @@
 import { createIcons } from "lucide";
+import { setDataset, setStyle } from "./app/dom";
 import { lucideIcons } from "./app/icons";
 
 // 系统监控视图的共享构建/同步逻辑。原本只存在于 system.ts（独立窗口），现在主窗口的
@@ -322,7 +323,7 @@ function setText(root: ParentNode, field: string, value: string) {
 
 function setBar(root: ParentNode, field: string, value: number) {
   root.querySelectorAll<HTMLElement>(`[data-system-field="${field}"]`).forEach((element) => {
-    element.style.width = `${clampPercent(value)}%`;
+    setStyle(element, "width", `${clampPercent(value)}%`);
   });
 }
 
@@ -331,9 +332,11 @@ function setTileMeter(root: ParentNode, field: string, value: number, thresholds
   const meter = getSystemTileMeterState(value, thresholds);
 
   root.querySelectorAll<HTMLElement>(`[data-system-field="${field}"]`).forEach((grid) => {
-    grid.dataset.value = String(meter.percent);
-    grid.dataset.warn = meter.hasWarn ? "true" : "false";
-    grid.dataset.alert = meter.hasAlert ? "true" : "false";
+    setDataset(grid, {
+      value: String(meter.percent),
+      warn: meter.hasWarn ? "true" : "false",
+      alert: meter.hasAlert ? "true" : "false"
+    });
     grid.classList.toggle("system-tile-grid--warn", meter.hasWarn && !meter.hasAlert);
     grid.classList.toggle("system-tile-grid--alert", meter.hasAlert);
 
@@ -350,10 +353,12 @@ function setTileMeter(root: ParentNode, field: string, value: number, thresholds
               ? "normal"
               : "inactive";
 
-      tile.dataset.active = active ? "true" : "false";
-      tile.dataset.warn = level === "warn" ? "true" : "false";
-      tile.dataset.alert = level === "alert" ? "true" : "false";
-      tile.dataset.level = level;
+      setDataset(tile, {
+        active: active ? "true" : "false",
+        warn: level === "warn" ? "true" : "false",
+        alert: level === "alert" ? "true" : "false",
+        level
+      });
       tile.classList.toggle("system-tile--warn", level === "warn");
       tile.classList.toggle("system-tile--alert", level === "alert");
     });
@@ -365,6 +370,14 @@ function renderDisks(root: ParentNode, snapshot: SystemSnapshot) {
   if (!diskList) {
     return;
   }
+
+  // Disks refresh every few seconds while syncs run every second; rebuilding
+  // the rows each time churned DOM nodes and restarted the bar transitions.
+  const renderKey = snapshot.disks.map((disk) => `${disk.name}|${disk.freeGb}|${disk.sizeGb}|${disk.usedPercent}`).join(";");
+  if (diskList.dataset.renderKey === renderKey && diskList.childElementCount > 0) {
+    return;
+  }
+  diskList.dataset.renderKey = renderKey;
 
   if (!snapshot.disks.length) {
     diskList.replaceChildren(createElement("div", { className: "system-disk-empty", text: "磁盘数据读取中" }));
@@ -389,8 +402,15 @@ function renderDisks(root: ParentNode, snapshot: SystemSnapshot) {
   );
 }
 
+export interface SyncSystemViewOptions {
+  // The expanded card is only faded out (opacity 0) when not shown, so it still
+  // lays out. Skip its fields while hidden; the next sync after the card opens
+  // fills them in before the fade-in starts.
+  card?: boolean;
+}
+
 // 把快照写进 root 下的所有系统监控字段。调用方负责设置 root 上的 data-system-state（配色）。
-export function syncSystemView(root: ParentNode, snapshot: SystemSnapshot) {
+export function syncSystemView(root: ParentNode, snapshot: SystemSnapshot, options: SyncSystemViewOptions = {}) {
   setText(root, "capsule-primary", `CPU ${snapshot.cpuPercent}%`);
   setText(root, "capsule-secondary", `内存 ${snapshot.memoryPercent}%`);
   setBar(root, "capsule-gauge", Math.max(snapshot.cpuPercent, snapshot.memoryPercent));
@@ -405,6 +425,11 @@ export function syncSystemView(root: ParentNode, snapshot: SystemSnapshot) {
     alertMode: "atOrAbove"
   });
   setTileMeter(root, "gpu-capsule-tiles", snapshot.gpuPercent);
+
+  if (options.card === false) {
+    return;
+  }
+
   setText(root, "cpu-value", `${snapshot.cpuPercent}%`);
   setText(root, "memory-value", `${snapshot.memoryPercent}%`);
   setText(root, "disk-value", `${snapshot.diskPercent}%`);

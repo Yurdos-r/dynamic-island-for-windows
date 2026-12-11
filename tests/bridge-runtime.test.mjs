@@ -1,8 +1,6 @@
-import { createRequire } from "node:module";
 import { describe, expect, it, vi } from "vitest";
+import { createBridgeRuntime } from "../src/main/inflink/bridge-runtime";
 
-const require = createRequire(import.meta.url);
-const { createBridgeRuntime } = require("../src/main/inflink/bridge-runtime");
 
 function createSnapshot(overrides = {}) {
   return {

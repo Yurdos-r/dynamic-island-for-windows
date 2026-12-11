@@ -1,25 +1,27 @@
+import { setAttr } from "../dom";
 import type { ViewSyncContext } from "./view-sync-context";
+
+function setChecked(element: Element, checked: boolean) {
+  setAttr(element, "aria-checked", checked ? "true" : "false");
+}
 
 export function syncSettingsSurface(context: ViewSyncContext) {
   context.app.querySelectorAll<HTMLButtonElement>('.settings-option[data-action="set-glass"]').forEach((option) => {
-    const isActive = option.dataset.glass === context.glassStyle;
-    option.setAttribute("aria-checked", isActive ? "true" : "false");
+    setChecked(option, option.dataset.glass === context.glassStyle);
   });
   context.app.querySelectorAll<HTMLButtonElement>(".settings-intensity-option").forEach((option) => {
-    const isActive = option.dataset.intensity === context.glassIntensity;
-    option.setAttribute("aria-checked", isActive ? "true" : "false");
+    setChecked(option, option.dataset.intensity === context.glassIntensity);
   });
   context.app.querySelectorAll<HTMLButtonElement>('.settings-option[data-action="set-layout"]').forEach((option) => {
-    const isActive = option.dataset.layout === context.layout;
-    option.setAttribute("aria-checked", isActive ? "true" : "false");
+    setChecked(option, option.dataset.layout === context.layout);
   });
   context.app.querySelectorAll<HTMLButtonElement>('[data-action="toggle-system-monitor"]').forEach((toggle) => {
-    toggle.setAttribute("aria-checked", context.systemMonitorEnabled ? "true" : "false");
+    setChecked(toggle, context.systemMonitorEnabled);
   });
   context.app.querySelectorAll<HTMLButtonElement>('[data-action="toggle-keyboard-lock-hints"]').forEach((toggle) => {
-    toggle.setAttribute("aria-checked", context.keyboardLockHintsEnabled ? "true" : "false");
+    setChecked(toggle, context.keyboardLockHintsEnabled);
   });
   context.app.querySelectorAll<HTMLButtonElement>('[data-action="toggle-startup"]').forEach((toggle) => {
-    toggle.setAttribute("aria-checked", context.startupEnabled ? "true" : "false");
+    setChecked(toggle, context.startupEnabled);
   });
 }

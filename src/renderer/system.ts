@@ -9,6 +9,8 @@ import {
   renderSystemIcons,
   syncSystemView
 } from "./system-view";
+import { setDataset } from "./app/dom";
+import { watchPointerActivity } from "./app/pointer-activity";
 
 const appRoot = document.querySelector<HTMLDivElement>("#app");
 
@@ -51,10 +53,9 @@ function queueSync() {
 }
 
 function syncUi() {
-  app.dataset.role = "system";
-  app.dataset.mode = mode;
-  app.dataset.systemState = snapshot.state;
-  syncSystemView(app, snapshot);
+  setDataset(app, { role: "system", mode, systemState: snapshot.state });
+  // The hover layer reuses card fields (health, subtitle), so only idle skips them.
+  syncSystemView(app, snapshot, { card: mode !== "idle" });
 }
 
 function clearCollapseTimer() {
@@ -86,6 +87,8 @@ function restoreClassicSystemSurface() {
   void window.island?.resize("idle");
   queueSync();
 }
+
+watchPointerActivity(window);
 
 app.addEventListener("pointerenter", () => {
   clearCollapseTimer();

@@ -1,8 +1,6 @@
-import { createRequire } from "node:module";
 import { describe, expect, it } from "vitest";
 
-const require = createRequire(import.meta.url);
-const { getMainStageMetrics, getSystemStageMetrics } = require("../src/main/window/layout-engine");
+import { getMainStageMetrics, getSystemStageMetrics } from "../src/main/window/layout";
 
 const displayWithBottomTaskbar = {
   bounds: { x: 0, y: 0, width: 1707, height: 960 },

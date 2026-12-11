@@ -1,9 +1,7 @@
-import { createRequire } from "node:module";
 import { describe, expect, it } from "vitest";
+import { normalizeBridgeSnapshot } from "../src/main/inflink/bridge-normalizer";
+import { normalizeMediaSnapshot } from "../src/main/media/media-normalizer";
 
-const require = createRequire(import.meta.url);
-const { normalizeBridgeSnapshot } = require("../src/main/inflink/bridge-normalizer");
-const { normalizeMediaSnapshot } = require("../src/main/media/media-normalizer");
 
 describe("bridge and media normalizers", () => {
   it("sanitizes bridge snapshots and caps lyrics", () => {

@@ -8,6 +8,7 @@ import {
 import { createRendererActions, type RendererActions } from "./actions/renderer-actions";
 import { readInitialGlassIntensity, readInitialGlassStyle } from "./actions/settings-actions";
 import { registerIslandApiListeners, registerRendererEvents } from "./event-binder";
+import { advancePlaybackClock, createPlaybackTicker } from "./playback-ticker";
 import { createIslandUpdateHandlers } from "./update-handlers";
 import { renderLyricsListView, prewarmExpandedLayerView, syncRendererView } from "./view-sync";
 import { renderIslandTemplate } from "./views/template-view";
@@ -26,6 +27,9 @@ const runtime = createRendererRuntimeState({
   lastPlaybackSyncTime: window.performance.now()
 });
 let actions: RendererActions;
+let playbackTicker: ReturnType<typeof createPlaybackTicker> | undefined;
+// Whether the position was advancing since runtime.lastPlaybackSyncTime.
+let playbackClockRunning = false;
 
 function renderTemplate() {
   renderIslandTemplate({
@@ -82,7 +86,13 @@ function renderLyricsList() {
 }
 
 function syncUi() {
+  advancePlaybackClock(runtime, playbackClockRunning, window.performance.now(), actions.clampProgressSeconds);
+  playbackClockRunning = runtime.systemMediaActive && runtime.playing;
   syncRendererView(createCurrentViewSyncContext());
+  // Every playing/paused/media/mode change ends in a sync, so this is the one
+  // place that starts or stops the ticker. Progress and lyrics are only on
+  // screen in the expanded card.
+  playbackTicker?.update(playbackClockRunning && runtime.mode === "expanded");
 }
 
 function prewarmExpandedLayer() {
@@ -111,6 +121,8 @@ const islandUpdateHandlers = createIslandUpdateHandlers({
   actions
 });
 
+playbackTicker = createPlaybackTicker(queueSync);
+
 renderTemplate();
 actions.applyGlassIntensityToFilter();
 syncUi();
@@ -125,6 +137,5 @@ registerIslandApiListeners({
   onClipboardUpdate: islandUpdateHandlers.handleClipboardUpdate,
   onSystemUpdate: islandUpdateHandlers.handleSystemUpdate,
   onKeyboardLockUpdate: islandUpdateHandlers.handleKeyboardLockUpdate,
-  onLayoutChanged: actions.applyUiSettings,
-  onPlaybackTick: islandUpdateHandlers.handlePlaybackTick
+  onLayoutChanged: actions.applyUiSettings
 });

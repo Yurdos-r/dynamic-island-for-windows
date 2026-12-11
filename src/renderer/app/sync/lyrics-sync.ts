@@ -44,7 +44,11 @@ export function renderLyricsListView(context: ViewSyncContext) {
     );
   }
 
-  syncLyricsState(context);
+  // Lyrics are only visible in the expanded card; moving the active line while
+  // collapsed restarted its transitions and re-centered the list for nothing.
+  if (context.mode === "expanded") {
+    syncLyricsState(context);
+  }
 }
 
 function queueLyricsCentering(context: ViewSyncContext) {
@@ -88,13 +92,22 @@ function syncLyricsState(context: ViewSyncContext) {
     const isActive = index === activeIndex;
     const distance = Math.abs(index - activeIndex);
     const depth = Math.min(distance, 5);
+    const activeValue = isActive ? "true" : "false";
+    const depthValue = depth.toString();
+
+    // The per-line styles are a pure function of (active, depth); skip lines
+    // whose position relative to the active line has not changed.
+    if (line.dataset.active === activeValue && line.dataset.distance === depthValue) {
+      return;
+    }
+
     const scale = Math.max(0.78, 1.08 - depth * 0.055);
     const opacity = isActive ? 1 : Math.max(0.16, 0.78 - depth * 0.13);
     const blur = isActive ? 0 : Math.min(4.8, 0.85 + depth * 0.68);
 
     line.classList.toggle("active", isActive);
-    line.dataset.active = isActive ? "true" : "false";
-    line.dataset.distance = depth.toString();
+    line.dataset.active = activeValue;
+    line.dataset.distance = depthValue;
     line.style.setProperty("--lyric-scale", scale.toFixed(3));
     line.style.setProperty("--lyric-opacity", opacity.toFixed(3));
     line.style.setProperty("--lyric-blur", `${blur.toFixed(2)}px`);
@@ -106,5 +119,11 @@ function syncLyricsState(context: ViewSyncContext) {
     }
   });
 
-  queueLyricsCentering(context);
+  // Centering reads layout (offsetTop/clientHeight), so only redo it when the
+  // lines, the active line, or the mode (which changes the list height) change.
+  const centerKey = `${context.lastLyricsDataKey}|${activeIndex}|${context.mode}`;
+  if (lyricsInner.dataset.centerKey !== centerKey) {
+    lyricsInner.dataset.centerKey = centerKey;
+    queueLyricsCentering(context);
+  }
 }

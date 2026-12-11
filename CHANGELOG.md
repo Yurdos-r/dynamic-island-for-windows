@@ -1,5 +1,100 @@
 # Changelog
 
+## Unreleased
+
+### Performance
+
+- The island page no longer re-renders while idle: unchanged DOM writes are skipped, the hidden system card is not
+  updated, and the system capsule tiles no longer animate. Idle renderer + GPU process CPU dropped from about 19% to
+  under 1% of a core, and Electron's private memory from 564 MB to 279 MB (see `docs/perf-baseline.md`).
+- Hover detection no longer polls the cursor every 32 ms in both windows from startup to exit. It checks every
+  500 ms while the island is idle and the pointer is far away, and switches to 32 ms when the pointer comes within
+  120 px, the renderer reports pointer activity, or the mode changes. Idle main-process CPU dropped from about
+  3–4 % to 1 %.
+- The system monitor window only exists in the classic layout with the system monitor on. In the default top-center
+  layout, or with the monitor off, its renderer process is no longer kept alive off-screen; it is created and
+  closed as those settings change.
+- The renderer's 250 ms progress ticker only runs while media is playing and the expanded card (the only place
+  the progress bar, time, and lyrics are shown) is open. Before, every tick restarted the progress bar's width
+  transition even with the island collapsed, so the renderer laid out about 70 frames a second during playback.
+  The position is now computed from the last media update when the card opens. Collapsed playback dropped from
+  about 5.2 % to 1.4 % of a core, close to idle.
+- The NetEase "is it running" check is cached for 5 s instead of starting `tasklist.exe` on every media poll
+  (about 200 processes per minute).
+- The NetEase bridge long-polls for commands and pushes snapshots only on change or as a 3 s heartbeat. With the
+  0.6.0 plugin, 10 s of playback costs 1 command request and 5 snapshots instead of 45 and 13. The app no longer
+  reads `snapshot.json` while HTTP snapshots are arriving, and only polls for file results while a command is
+  pending.
+- All native data now comes from one event-driven helper, `island-helper.exe` (Rust, in
+  `native/island-helper/`), instead of four resident PowerShell processes, a `powershell.exe` started every
+  second for the privacy indicator, `tasklist.exe` for NetEase, and koffi for Caps/Num Lock. Idle, the app
+  now starts no processes at all (was 233 per minute); with the system monitor on, as in the 0.1.8
+  measurement, total private memory is about 186 MB (was 862 MB) and CPU about 1.1 % of one core (was 26 %);
+  with the monitor off, about 0.3 %.
+- Media updates are event-driven with island-helper: the merged snapshot is recomputed when the system media
+  session, the BetterNCM bridge, or NetEase's process state or cache files change, instead of every 300 ms.
+  Play/pause reaches the island in about 20 ms instead of up to two 300 ms polls. NetEase's
+  cache files and history database are parsed only after NetEase writes them, not several times per poll.
+
+### Changed
+
+- The packaged app ships `resources/bin/island-helper.exe`; `npm run dist:*` builds it with cargo
+  (`npm run build:native`). If the helper exits, it is restarted with backoff and the clipboard uses
+  Electron polling in the meantime. The PowerShell helpers and the koffi dependency are removed; the
+  packaged app no longer contains any `node_modules`.
+- BetterNCM bridge plugin 0.6.0. Older plugins keep working; they just poll as before.
+- The bridge token is regenerated on every launch.
+- `npm run dev` and `npm start` render with the GPU like the packaged app instead of forcing
+  `--software-rendering`; `npm run dev:soft` keeps the old software path. Start-with-Windows from a source
+  checkout no longer adds `--software-rendering` either (turn it off and on again once to update an existing
+  entry).
+- The island no longer sets `backdrop-filter` on its shell. The window is transparent, so there is nothing
+  behind the island to blur: removing it changes no pixels in any mode or glass style. It also made no
+  measurable CPU or memory difference, so this is a cleanup, not a speedup. The glass intensity setting still
+  controls the liquid styles' tint; the settings previews and the clipboard delete dialog, which do sit on top
+  of other content, keep their blur.
+- The main process and preload are bundled with esbuild into `dist-electron/`; the preload imports the shared IPC
+  contract instead of a copy.
+- `src/main/window/` is six TypeScript modules instead of 23 JavaScript files (config, layout, interaction,
+  visibility, surface, window-manager): each window is one "surface" object, and the forwarding composer and
+  delegates are gone.
+- The whole main process and preload are TypeScript (ES modules, bundled by esbuild); there is no JavaScript left
+  in `src/`. One `tsconfig.json` checks the main process, preload and renderer with `strict`, `noUnusedLocals`
+  and `noUnusedParameters`. `src/shared/contracts.ts` is the single definition of the IPC channels, the snapshot
+  types and the `window.island` API: the preload implements that interface, the main process builds those
+  snapshots, and the renderer's global types are derived from it.
+
+### Fixed
+
+- Microphone and camera use are detected again on current Windows 11 builds (verified on 26300), which no
+  longer record them in the ConsentStore registry keys the old PowerShell query read. The helper watches
+  active audio capture sessions and the camera's sensor activity instead; location still uses the registry.
+- Clipboard content that password managers mark as excluded from monitoring
+  (`ExcludeClipboardContentFromMonitorProcessing`, `CanIncludeInClipboardHistory` = 0) is no longer read or
+  offered as a clipboard prompt.
+- NetEase Cloud Music play/pause/next without the bridge no longer starts a PowerShell per click to send the
+  media key.
+- The app no longer creates `C:\betterncm` on machines without BetterNCM. It uses BetterNCM's data directory
+  (`BETTERNCM_PROFILE`, default `C:\betterncm`) only when it exists, and restricts the bridge folder to the current
+  user and SYSTEM.
+- Quotes in `data:` cover URLs can no longer break out of the album art's CSS `url()`.
+
+### Security
+
+- The packaged app sets Electron fuses. Other programs running as the same user could previously attach a
+  debugger to the running app's main process (Node's inspector, started from outside the process) or run the exe as
+  plain Node with `ELECTRON_RUN_AS_NODE`, and so run code with the app's access; both are now disabled, as are
+  `--inspect` arguments and `NODE_OPTIONS`. `app.asar` is checked against the hash embedded in the exe, and
+  the exe only loads its code from `app.asar`: a modified archive stops the app with "ASAR Integrity
+  Violation". `grantFileProtocolExtraPrivileges` stays on, because the island pages are loaded from
+  `file://` inside `app.asar`, which needs it; turning it off would mean serving them from a custom protocol.
+
+### Tooling
+
+- `scripts/measure-usage.ps1` and `ISLAND_COUNT_SPAWNS=1` for measuring memory, CPU, and spawned processes.
+- GitHub Actions CI on Windows, including `cargo fmt --check`, `cargo test` and the helper build; the JS
+  tests then also run against the real `island-helper.exe`.
+
 ## 0.1.8 - 2026-07-05
 
 ### Fixed

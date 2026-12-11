@@ -1,13 +1,11 @@
-import { createRequire } from "node:module";
 import { describe, expect, it } from "vitest";
 import {
   getPrivacyDetailTextForState,
   getPrivacyKindsForState,
   getPrivacySummaryTextForState
 } from "../src/renderer/app/controllers/privacy-controller";
+import { normalizePrivacySnapshot, createPrivacyMonitor } from "../src/main/privacy";
 
-const require = createRequire(import.meta.url);
-const { normalizePrivacySnapshot } = require("../src/main/privacy");
 
 describe("privacy multi-kind display", () => {
   it("keeps all active privacy apps in the main-process snapshot", () => {
@@ -42,5 +40,39 @@ describe("privacy multi-kind display", () => {
     expect(getPrivacyKindsForState(state)).toEqual(["camera", "microphone"]);
     expect(getPrivacySummaryTextForState(state)).toBe("摄像头、麦克风调用中");
     expect(getPrivacyDetailTextForState(state)).toBe("摄像头：Zoom / 麦克风：OBS");
+  });
+});
+
+describe("privacy monitor with an event source", () => {
+  it("normalizes pushed values, dedupes them, and clears the indicator when the source goes down", () => {
+    let onValue;
+    let onDown;
+    const source = {
+      start: (value, down) => {
+        onValue = value;
+        onDown = down;
+        return true;
+      },
+      stop: () => {}
+    };
+    const emitted = [];
+    const monitor = createPrivacyMonitor({ source, emitSnapshot: (snapshot) => emitted.push(snapshot) });
+
+    monitor.start();
+    const camera = {
+      available: true,
+      active: true,
+      activeKinds: ["camera"],
+      items: [{ kind: "camera", app: "C:\\Apps\\WindowsCamera.exe", startedAt: 1 }]
+    };
+    onValue(camera);
+    onValue(camera);
+    expect(emitted).toHaveLength(1);
+    expect(emitted[0]).toMatchObject({ active: true, kind: "camera", apps: [{ displayName: "WindowsCamera.exe" }] });
+
+    onDown();
+    expect(emitted).toHaveLength(2);
+    expect(emitted[1]).toMatchObject({ available: false, active: false, kind: "none" });
+    monitor.stop();
   });
 });

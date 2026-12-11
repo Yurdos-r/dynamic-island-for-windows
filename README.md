@@ -40,7 +40,7 @@ Windows x64 版本。
 - 系统监控胶囊显示 CPU、内存、GPU、磁盘和运行时间。
 - 设置中可调整玻璃样式、布局、系统监控显示、键盘锁定提示和 Windows 开机自启动。
 - 托盘菜单支持显示动态岛、切换状态和退出应用。
-- Windows x64 安装包和便携 `.exe` 内置渲染资源、PowerShell 原生辅助脚本和本地桥接安全 token。
+- Windows x64 安装包和便携 `.exe` 内置渲染资源、原生辅助程序 `island-helper.exe`（Rust，事件驱动，常驻内存约 3 MB）和本地桥接安全 token。
 
 ### 从源码运行
 
@@ -49,7 +49,7 @@ npm install
 npm run dev
 ```
 
-`npm run dev` 会启动 Vite `http://127.0.0.1:5173`，并用软件渲染模式打开 Electron。
+`npm run dev` 会启动 Vite `http://127.0.0.1:5173` 并打开 Electron，渲染路径和发布版一致（GPU 合成）。显卡驱动有问题时可以改用 `npm run dev:soft`，它会加上 `--software-rendering` 走软件渲染。
 
 本地生产模式运行：
 
@@ -62,6 +62,8 @@ npm start
 ```bash
 npm run dist:win
 ```
+
+打包前会用 cargo 编译 `native/island-helper/`，需要先装好 [Rust](https://rustup.rs)（MSVC 工具链）。`npm run dev` 和 `npm start` 在没有 cargo 时会跳过这一步，应用照样能启动，但没有系统媒体、隐私指示、任务栏、GPU/磁盘和锁定键数据，剪贴板改为轮询。
 
 生成的安装包和便携版位于 `release/`，用于 GitHub Releases，不建议提交到仓库。
 
@@ -153,7 +155,7 @@ NetEase Cloud Music lyrics bridge:
 - System monitor capsule for CPU, memory, GPU, disk, and uptime data.
 - Settings for glass style, layout, system monitor visibility, keyboard lock hints, and Windows login auto-start.
 - Tray menu for showing the island, switching states, and quitting the app.
-- Windows x64 installer and portable `.exe` builds with bundled renderer assets and native PowerShell helpers.
+- Windows x64 installer and portable `.exe` builds with bundled renderer assets and the native helper `island-helper.exe` (Rust, event-driven, about 3 MB resident).
 
 ### Run From Source
 
@@ -161,6 +163,8 @@ NetEase Cloud Music lyrics bridge:
 npm install
 npm run dev
 ```
+
+`npm run dev` renders the same way as the packaged app (GPU compositing). If your graphics driver misbehaves, `npm run dev:soft` adds `--software-rendering`.
 
 For a local production-style run without the Vite dev server:
 
@@ -173,6 +177,8 @@ npm start
 ```bash
 npm run dist:win
 ```
+
+Packaging builds `native/island-helper/` with cargo first, so [Rust](https://rustup.rs) (MSVC toolchain) is required. `npm run dev` and `npm start` skip that step when cargo is missing; the app still starts, but without system media, privacy, taskbar, GPU/disk and lock-key data, and the clipboard is polled.
 
 Generated packages are written to `release/` and are intended for GitHub Releases, not for committing to the repository.
 

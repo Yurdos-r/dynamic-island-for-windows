@@ -4,26 +4,14 @@
     "useDefineForClassFields": true,
     "module": "ESNext",
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
-    "allowJs": true,
-    "checkJs": true,
     "skipLibCheck": true,
     "moduleResolution": "Bundler",
     "isolatedModules": true,
     "noEmit": true,
     "strict": true,
-    "noImplicitAny": false,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
     "types": ["node"]
   },
-  "include": [
-    "src/**/*.ts",
-    "src/main/inflink/bridge-contract.js",
-    "src/main/inflink/bridge-file-poller.js",
-    "src/main/inflink/bridge-http-router.js",
-    "src/main/inflink/bridge-normalizer.js",
-    "src/main/inflink/bridge-token.js",
-    "src/main/inflink/file-bridge.js",
-    "src/main/inflink/http-utils.js",
-    "src/main/media/media-normalizer.js",
-    "src/shared/**/*.js"
-  ]
+  "include": ["src/**/*.ts"]
 }

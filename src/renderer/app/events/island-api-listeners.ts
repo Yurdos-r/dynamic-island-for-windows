@@ -41,9 +41,5 @@ export function registerIslandApiListeners(context: IslandApiListenerContext) {
     context.onLayoutChanged(settings);
   });
 
-  window.setInterval(() => {
-    context.onPlaybackTick();
-  }, 250);
-
   island?.ready();
 }
