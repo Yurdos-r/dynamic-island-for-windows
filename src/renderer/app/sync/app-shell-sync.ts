@@ -31,6 +31,8 @@ export function syncAppShellDataset(context: ViewSyncContext, cardModes: IslandM
     keyboardLockEnabled: context.keyboardLockHint?.enabled ? "true" : "false",
     startup: context.startupEnabled ? "true" : "false",
     idleSystem: context.isIdleSystemActive() ? "true" : "false",
+    idleAgents: context.isIdleAgentsActive() ? "true" : "false",
+    agentMonitor: context.agentMonitorEnabled ? "true" : "false",
     systemState: context.systemSnapshot.state
   });
 }

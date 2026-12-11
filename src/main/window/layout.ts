@@ -39,7 +39,13 @@ export function resolveModeForMediaState(
 ): IslandMode {
   const nextMode = coerceIslandMode(mode);
 
-  if (nextMode === "clipboard" || nextMode === "clipboard-prompt" || nextMode === "keyboard-lock" || nextMode === "system") {
+  if (
+    nextMode === "clipboard" ||
+    nextMode === "clipboard-prompt" ||
+    nextMode === "keyboard-lock" ||
+    nextMode === "system" ||
+    nextMode === "agents"
+  ) {
     return nextMode;
   }
 

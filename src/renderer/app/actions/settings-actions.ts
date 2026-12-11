@@ -24,6 +24,7 @@ interface SettingsActionsOptions {
   queueSync(): void;
   setMode(mode: IslandMode, resizeWindow?: boolean): void;
   hasSystemCard(): boolean;
+  hasAgentsCard(): boolean;
 }
 
 export function readInitialGlassStyle(): GlassStyle {
@@ -35,7 +36,7 @@ export function readInitialGlassIntensity(): GlassIntensity {
 }
 
 export function createSettingsActions(options: SettingsActionsOptions) {
-  const { runtime, island, queueSync, setMode, hasSystemCard } = options;
+  const { runtime, island, queueSync, setMode, hasSystemCard, hasAgentsCard } = options;
 
   function isGlassStyle(value: unknown): value is GlassStyle {
     return isGlassStyleValue(value);
@@ -89,6 +90,9 @@ export function createSettingsActions(options: SettingsActionsOptions) {
     if (runtime.mode === "system" && !hasSystemCard()) {
       setMode("idle");
     }
+    if (runtime.mode === "agents" && !hasAgentsCard()) {
+      setMode("idle");
+    }
   }
 
   function setLayout(nextLayout: IslandLayout) {
@@ -136,6 +140,40 @@ export function createSettingsActions(options: SettingsActionsOptions) {
     });
   }
 
+  function setAgentMonitorEnabled(enabled: boolean) {
+    if (enabled === runtime.agentMonitorEnabled) {
+      return;
+    }
+
+    runtime.agentMonitorEnabled = enabled;
+    if (!enabled) {
+      runtime.agentsSnapshot = { available: false, agents: [], sources: [], updatedAt: Date.now() };
+    }
+    ensureSystemModeValid();
+    queueSync();
+    void island?.setAgentMonitor(enabled).then((value) => {
+      if (typeof value === "boolean" && value !== runtime.agentMonitorEnabled) {
+        runtime.agentMonitorEnabled = value;
+        queueSync();
+      }
+    });
+  }
+
+  function setAgentWebhookEnabled(enabled: boolean) {
+    if (enabled === runtime.agentWebhookEnabled) {
+      return;
+    }
+
+    runtime.agentWebhookEnabled = enabled;
+    queueSync();
+    void island?.setAgentWebhook(enabled).then((value) => {
+      if (typeof value === "boolean" && value !== runtime.agentWebhookEnabled) {
+        runtime.agentWebhookEnabled = value;
+        queueSync();
+      }
+    });
+  }
+
   function setStartupEnabled(enabled: boolean) {
     if (enabled === runtime.startupEnabled) {
       return;
@@ -163,6 +201,12 @@ export function createSettingsActions(options: SettingsActionsOptions) {
     }
     if (settings && typeof settings.startupEnabled === "boolean") {
       runtime.startupEnabled = settings.startupEnabled;
+    }
+    if (settings && typeof settings.agentMonitorEnabled === "boolean") {
+      runtime.agentMonitorEnabled = settings.agentMonitorEnabled;
+    }
+    if (settings && typeof settings.agentWebhookEnabled === "boolean") {
+      runtime.agentWebhookEnabled = settings.agentWebhookEnabled;
     }
     ensureSystemModeValid();
     queueSync();
@@ -221,6 +265,26 @@ export function createSettingsActions(options: SettingsActionsOptions) {
     setMode("idle");
   }
 
+  function openAgentsCard() {
+    if (runtime.mode === "agents" || !hasAgentsCard()) {
+      return;
+    }
+
+    if (runtime.mode !== "idle" && runtime.mode !== "peek") {
+      return;
+    }
+
+    setMode("agents");
+  }
+
+  function closeAgentsCard() {
+    if (runtime.mode !== "agents") {
+      return;
+    }
+
+    setMode("idle");
+  }
+
   function clearSettingsLongPress() {
     if (runtime.settingsLongPressTimer !== undefined) {
       window.clearTimeout(runtime.settingsLongPressTimer);
@@ -249,16 +313,20 @@ export function createSettingsActions(options: SettingsActionsOptions) {
     applyGlassIntensityToFilter,
     applyUiSettings,
     clearSettingsLongPress,
+    closeAgentsCard,
     closeSettings,
     closeSystemCard,
     isGlassIntensity,
     isGlassStyle,
     isLayout,
+    openAgentsCard,
     openSettings,
     openSystemCard,
     scheduleSettingsLongPress,
     setGlassIntensity,
     setGlassStyle,
+    setAgentMonitorEnabled,
+    setAgentWebhookEnabled,
     setLayout,
     setSettingsPage,
     setStartupEnabled,

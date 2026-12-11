@@ -24,4 +24,16 @@ describe("ui settings store", () => {
     expect(sanitizeUiSettings({ keyboardLockHintsEnabled: true }).keyboardLockHintsEnabled).toBe(true);
     expect(sanitizeUiSettings({ keyboardLockHintsEnabled: "false" }).keyboardLockHintsEnabled).toBe(true);
   });
+
+  it("turns the agent monitor on and its webhook off by default", () => {
+    expect(sanitizeUiSettings({})).toMatchObject({ agentMonitorEnabled: true, agentWebhookEnabled: false });
+    expect(sanitizeUiSettings({ agentMonitorEnabled: false, agentWebhookEnabled: true })).toMatchObject({
+      agentMonitorEnabled: false,
+      agentWebhookEnabled: true
+    });
+    expect(sanitizeUiSettings({ agentMonitorEnabled: "no", agentWebhookEnabled: 1 })).toMatchObject({
+      agentMonitorEnabled: true,
+      agentWebhookEnabled: false
+    });
+  });
 });

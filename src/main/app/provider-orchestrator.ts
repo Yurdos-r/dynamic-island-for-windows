@@ -5,6 +5,7 @@ import { createClipboardMonitor } from "../clipboard";
 import { createPrivacyMonitor } from "../privacy";
 import { createSystemMonitor } from "../system-monitor";
 import { createKeyboardLockMonitor } from "../keyboard-lock";
+import { createAgentMonitor, type AgentMonitorConfig } from "../agents";
 import { createSidecar } from "../native/sidecar";
 import {
   createSidecarClipboardListener,
@@ -13,7 +14,14 @@ import {
   createSidecarTaskbarWatch,
   createSidecarTopicSource
 } from "../native/sidecar-sources";
-import type { ClipboardSnapshot, KeyboardLockSnapshot, PrivacySnapshot, SystemSnapshot, UiSettings } from "../../shared/contracts";
+import type {
+  AgentsSnapshot,
+  ClipboardSnapshot,
+  KeyboardLockSnapshot,
+  PrivacySnapshot,
+  SystemSnapshot,
+  UiSettings
+} from "../../shared/contracts";
 import type { LogStartup } from "../logger";
 import type { Sidecar } from "../native/sidecar";
 import type { TaskbarSnapshot } from "../native/sidecar-sources";
@@ -30,9 +38,10 @@ interface ProviderOrchestratorOptions {
   emitSystemSnapshot?: (snapshot: SystemSnapshot) => void;
   emitTaskbarSnapshot?: (snapshot: TaskbarSnapshot) => void;
   emitKeyboardLockSnapshot?: (snapshot: KeyboardLockSnapshot) => void;
+  emitAgentsSnapshot?: (snapshot: AgentsSnapshot) => void;
 }
 
-type ProviderName = "media" | "clipboard" | "privacy" | "keyboardLock" | "system" | "taskbar";
+type ProviderName = "media" | "clipboard" | "privacy" | "keyboardLock" | "system" | "taskbar" | "agents";
 
 interface Provider {
   start(): unknown;
@@ -77,6 +86,7 @@ function createIslandProviderOrchestrator(options: ProviderOrchestratorOptions =
   const emitSystemSnapshot = options.emitSystemSnapshot || (() => {});
   const emitTaskbarSnapshot = options.emitTaskbarSnapshot || (() => {});
   const emitKeyboardLockSnapshot = options.emitKeyboardLockSnapshot || (() => {});
+  const emitAgentsSnapshot = options.emitAgentsSnapshot || (() => {});
 
   const mediaController = createMediaController({
     logStartup,
@@ -108,6 +118,15 @@ function createIslandProviderOrchestrator(options: ProviderOrchestratorOptions =
     emitSnapshot: emitSystemSnapshot,
     ...(sidecar && { probe: createSidecarSystemProbe({ sidecar }) })
   });
+  const agentMonitor = createAgentMonitor({
+    logStartup,
+    emitSnapshot: emitAgentsSnapshot,
+    ...(sidecar && {
+      source: createSidecarTopicSource(sidecar, "agents"),
+      configure: (payload) => sidecar.request("agents.configure", payload)
+    })
+  });
+  let agentConfig: AgentMonitorConfig = { webhookEnabled: false };
   const taskbarWatch = sidecar
     ? createSidecarTaskbarWatch({ sidecar, onUpdate: emitTaskbarSnapshot })
     : createUnavailableTaskbarWatch();
@@ -122,7 +141,8 @@ function createIslandProviderOrchestrator(options: ProviderOrchestratorOptions =
     privacy: privacyMonitor,
     keyboardLock: keyboardLockMonitor,
     system: systemMonitor,
-    taskbar: taskbarWatch
+    taskbar: taskbarWatch,
+    agents: { start: () => agentMonitor.start(agentConfig), stop: () => agentMonitor.stop() }
   };
   const running = new Set<ProviderName>();
 
@@ -146,6 +166,15 @@ function createIslandProviderOrchestrator(options: ProviderOrchestratorOptions =
     setProviderRunning("clipboard", true);
     setProviderRunning("privacy", true);
     setProviderRunning("keyboardLock", settings.keyboardLockHintsEnabled !== false);
+    syncAgentMonitor(settings);
+  }
+
+  // The agents topic only runs while the monitor is on; the webhook listens only
+  // while both are on.
+  function syncAgentMonitor(settings: Partial<UiSettings> = {}) {
+    agentConfig = { webhookEnabled: settings.agentWebhookEnabled === true };
+    agentMonitor.reconfigure(agentConfig);
+    setProviderRunning("agents", settings.agentMonitorEnabled !== false);
   }
 
   function stopAll() {
@@ -165,6 +194,7 @@ function createIslandProviderOrchestrator(options: ProviderOrchestratorOptions =
     startMainProviders,
     startTaskbarWatch: () => setProviderRunning("taskbar", true),
     stopAll,
+    syncAgentMonitor,
     syncKeyboardLockHintsRunning: (enabled: boolean) => setProviderRunning("keyboardLock", enabled),
     syncSystemMonitorRunning: (enabled: boolean) => setProviderRunning("system", enabled),
     writeClipboardText: (text: string) => clipboardMonitor.writeText(text)

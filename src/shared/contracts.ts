@@ -14,7 +14,8 @@ export const ISLAND_MODES = Object.freeze([
   "expanded",
   "clipboard",
   "settings",
-  "system"
+  "system",
+  "agents"
 ] as const);
 export type IslandMode = (typeof ISLAND_MODES)[number];
 export const ISLAND_MODE_SET: ReadonlySet<string> = new Set<string>(ISLAND_MODES);
@@ -47,6 +48,8 @@ export const IPC_CHANNELS = Object.freeze({
   setSystemMonitor: "island:set-system-monitor",
   setKeyboardLockHints: "island:set-keyboard-lock-hints",
   setStartup: "island:set-startup",
+  setAgentMonitor: "island:set-agent-monitor",
+  setAgentWebhook: "island:set-agent-webhook",
   setInteracting: "island:set-interacting",
   pointerActivity: "island:pointer-activity",
   setMode: "island:set-mode",
@@ -63,7 +66,8 @@ export const IPC_CHANNELS = Object.freeze({
   clipboardRemove: "clipboard:remove",
   clipboardUpdate: "clipboard:update",
   keyboardLockUpdate: "keyboard-lock:update",
-  systemUpdate: "system:update"
+  systemUpdate: "system:update",
+  agentsUpdate: "agents:update"
 } as const);
 
 export interface UiSettings {
@@ -71,6 +75,46 @@ export interface UiSettings {
   systemMonitorEnabled: boolean;
   keyboardLockHintsEnabled: boolean;
   startupEnabled: boolean;
+  /** Show what the AI coding agents on this machine are doing. */
+  agentMonitorEnabled: boolean;
+  /** Accept pushed agent events on 127.0.0.1:47890 (see docs/agent-monitor.md). */
+  agentWebhookEnabled: boolean;
+}
+
+export const AGENT_KINDS = Object.freeze(["claude", "codex", "t3", "antigravity", "deepseek", "zcode"] as const);
+export type AgentKind = (typeof AGENT_KINDS)[number];
+export const AGENT_STATUSES = Object.freeze(["running", "waiting", "done", "error"] as const);
+export type AgentStatus = (typeof AGENT_STATUSES)[number];
+
+export interface AgentSession {
+  /** `<kind>:<native id>`. */
+  id: string;
+  kind: AgentKind;
+  title: string;
+  /** What it is doing now ("Bash · Run the tests", "Thinking"). */
+  action: string;
+  status: AgentStatus;
+  /** Unix ms: start of the current task, last activity, finish (done/error). */
+  startedAt: number;
+  updatedAt: number;
+  finishedAt: number | null;
+  cwd: string | null;
+  model: string | null;
+}
+
+export interface AgentSourceHealth {
+  kind: AgentKind;
+  ok: boolean;
+  detail: string;
+}
+
+export interface AgentsSnapshot {
+  /** False while the monitor is off or island-helper is not running. */
+  available: boolean;
+  /** Active agents first (oldest start first), then recently finished ones. */
+  agents: AgentSession[];
+  sources: AgentSourceHealth[];
+  updatedAt: number;
 }
 
 export type KeyboardLockKey = "capsLock" | "numLock";
@@ -199,6 +243,8 @@ export interface IslandApi {
   setSystemMonitor(enabled: boolean): Promise<boolean>;
   setKeyboardLockHints(enabled: boolean): Promise<boolean>;
   setStartup(enabled: boolean): Promise<boolean>;
+  setAgentMonitor(enabled: boolean): Promise<boolean>;
+  setAgentWebhook(enabled: boolean): Promise<boolean>;
   writeClipboardText(text: string): Promise<ClipboardWriteResult>;
   acceptClipboardPending(id: string): Promise<ClipboardWriteResult>;
   dismissClipboardPending(id: string): Promise<ClipboardWriteResult>;
@@ -211,5 +257,6 @@ export interface IslandApi {
   onClipboardUpdate(callback: (snapshot: ClipboardSnapshot) => void): Unsubscribe;
   onSystemUpdate(callback: (snapshot: SystemSnapshot) => void): Unsubscribe;
   onKeyboardLockUpdate(callback: (snapshot: KeyboardLockSnapshot) => void): Unsubscribe;
+  onAgentsUpdate(callback: (snapshot: AgentsSnapshot) => void): Unsubscribe;
   onLayoutChanged(callback: (settings: UiSettings) => void): Unsubscribe;
 }

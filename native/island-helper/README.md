@@ -6,7 +6,8 @@ four resident PowerShell helpers (`src/main/native-*-helper.ps1`), the 1 s
 `GetKeyState`; those are gone. The app's client is `src/main/native/sidecar.ts`.
 
 - Rust, `windows` 0.61 (WinRT + Win32), `serde_json`. No runtime, no .NET.
-- Release exe ≈ 355 KB (LTO, `opt-level = "s"`, `panic = "abort"`, stripped).
+- Release exe ≈ 1.7 MB (LTO, `opt-level = "s"`, `panic = "abort"`, stripped); about 1.4 MB of it is the
+  bundled SQLite and zstd code used by the `agents` topic (355 KB before it).
 - Measured on the dev machine (Windows 11 build 26300), `Get-Process`, idle 30 s:
 
   | subscribed topics                                     | working set | private | CPU / 30 s |
@@ -21,7 +22,7 @@ four resident PowerShell helpers (`src/main/native-*-helper.ps1`), the 1 s
 ```powershell
 cd native/island-helper
 cargo build --release      # target/release/island-helper.exe
-cargo test                 # pure logic: protocol, privacy (merge, tracker, backoff), gpu, taskbar, media, clipboard
+cargo test                 # pure logic: protocol, privacy, gpu, taskbar, media, clipboard, agents (property tests replay with PROP_SEED=<n>)
 cargo test --release -- --ignored --nocapture   # live diagnostics: PDH instances, SMTC sessions
 ```
 
@@ -41,6 +42,7 @@ last test in `tests/sidecar.test.ts` does.
 | stdout  | the only writer; every line comes through one mpsc channel, flushed per line. A write error (parent gone) exits the process |
 | stdin   | command reader; **EOF exits the process immediately**, so the helper never outlives the app |
 | media   | owns every SMTC (WinRT) object; SMTC event handlers only post to its channel |
+| agents  | started on the first `agents` subscribe or `agents.configure`; while subscribed it polls the agent collectors every `pollIntervalMs` and owns the optional webhook listener (its own thread); unsubscribed, it blocks on its channel and holds no state |
 | privacy | COM MTA thread: waits on `RegNotifyChangeKeyValue` and on a signal raised by the WASAPI (microphone) and MF sensor-activity (camera) callbacks; all COM calls happen here, callbacks only set flags |
 
 Win32/WinRT failures never panic: they are reported as `log` lines and the
@@ -53,7 +55,7 @@ JSON Lines over stdio, UTF-8, one object per line.
 ### Output
 
 ```jsonc
-{"t":"hello","v":{"protocol":1,"version":"0.1.0","topics":["media","clipboard","privacy","taskbar","gpu","disk","keyboard","process"],"pid":1234}}
+{"t":"hello","v":{"protocol":1,"version":"0.1.0","topics":["media","clipboard","privacy","taskbar","gpu","disk","keyboard","process","agents"],"pid":1234}}
 {"t":"<topic>","v":{...}}                                 // topic value
 {"t":"result","id":<id>,"ok":true|false, ...}             // answer to a command
 {"t":"log","v":{"level":"warn","topic":"media","error":"..."}}
@@ -319,3 +321,34 @@ While subscribed: a Toolhelp32 snapshot every 5 s, plus one whenever the media
 instance; empty when not running).
 
 `{"cloudmusic":true,"exePath":"C:\\...\\CloudMusic\\cloudmusic.exe"}`
+
+### `agents`
+
+What the AI coding agents on this machine are doing. The collectors, merge
+step and webhook come from [agent-island](https://github.com/Catabaka/agent-island)
+v0.2.0 (MIT, `src/agents/LICENSE-agent-island`); see `docs/agent-monitor.md`
+for the sources. All access is read-only.
+
+While subscribed, every `pollIntervalMs` (default 1500): collect, merge with
+webhook pushes, keep finished agents for 90 s, and emit on change (compared
+without `updatedAt`):
+
+```jsonc
+{"agents":[{"id":"claude:<session>","kind":"claude","title":"...","action":"Bash · cargo test",
+  "status":"running|waiting|done|error","startedAt":1765400000000,"updatedAt":1765400005000,
+  "finishedAt":null,"cwd":"E:\\work\\x","model":"claude-opus-5-5","source":"jsonl"}],
+ "sources":[{"kind":"claude","ok":true,"detail":"1 active"},{"kind":"codex","ok":false,"detail":"... not found"}],
+ "updatedAt":1765400005000}
+```
+
+`kind` is one of `claude`, `codex`, `t3`, `antigravity`, `deepseek`, `zcode`;
+`sources` always lists all six in that order.
+
+`{"id":6,"cmd":"agents.configure","dedupeT3Claude":true,"pollIntervalMs":1500,"webhookPort":47890}`
+sets the options (missing or invalid fields keep their defaults: `true`, 1500
+clamped to 500–10000, `0` = webhook off) and answers
+`{"t":"result","id":6,"ok":true,"pollIntervalMs":1500,"webhook":"listening on 127.0.0.1:47890"}`
+(or `"off"`, `"idle"` while not subscribed, `"port N unavailable"`). The app
+sends it again after every helper restart. The webhook (`POST /api/event`,
+`GET /api/health`) runs only while the topic is subscribed and the port is set;
+a pushed event is published at once instead of on the next poll.

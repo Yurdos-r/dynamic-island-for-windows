@@ -233,7 +233,35 @@ export function buildSettingsLayer() {
   startupToggle.append(startupToggleCopy, startupToggleTrack);
   monitorPage.append(buildSubHeader("系统"), monitorToggle, keyboardToggle, startupToggle, monitorHint);
 
-  settingsLayer.append(settingsHub, appearancePage, layoutPage, monitorPage);
+  // ——— 二级页：Agent（AI 编程助手监控） ———
+  const agentsPage = createElement("section", {
+    className: "settings-page settings-page-agents",
+    attributes: { "data-settings-view": "agents", "aria-label": "Agent 设置" }
+  });
+  const buildToggle = (action: string, label: string, hint: string) => {
+    const toggle = createElement("button", {
+      className: "settings-toggle",
+      attributes: { type: "button", role: "switch", "aria-checked": "false", "aria-label": label },
+      dataset: { action }
+    });
+    const copy = createElement("span", { className: "settings-toggle-copy" });
+    copy.append(createElement("strong", { text: label }), createElement("small", { text: hint }));
+    const track = createElement("span", { className: "settings-toggle-track", attributes: { "aria-hidden": "true" } });
+    track.append(createElement("span", { className: "settings-toggle-thumb" }));
+    toggle.append(copy, track);
+    return toggle;
+  };
+  agentsPage.append(
+    buildSubHeader("Agent"),
+    buildToggle("toggle-agent-monitor", "Agent 状态", "Claude Code / Codex / T3 / Antigravity / DeepSeek / ZCode"),
+    buildToggle("toggle-agent-webhook", "接收 Hook 推送", "本机 127.0.0.1:47890，状态更新更及时"),
+    createElement("p", {
+      className: "settings-toggle-hint",
+      text: "只读取各 Agent 自己的日志与数据库，不修改任何配置。空闲胶囊会显示任务标题，录屏或共享屏幕时可在此关闭。"
+    })
+  );
+
+  settingsLayer.append(settingsHub, appearancePage, layoutPage, monitorPage, agentsPage);
 
   // 顶部居中布局下，系统监控以独立卡片态嵌入主胶囊。
 

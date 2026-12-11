@@ -3,6 +3,7 @@ import { buildSystemCapsule, buildSystemCard, renderSystemIcons } from "../../sy
 import { createElement, createIcon } from "../dom";
 import { lucideIcons } from "../icons";
 import { ISLAND_STATE_NAMES, type TrackState } from "../state";
+import { buildAgentsCapsule, buildAgentsCard } from "./agents-view";
 import { appendMediaControls } from "./media-view";
 import { buildSettingsLayer } from "./settings-view";
 
@@ -285,6 +286,10 @@ export function renderIslandTemplate(context: RenderIslandTemplateContext) {
   const systemCapsuleLayer = buildSystemCapsule();
   systemCapsuleLayer.dataset.action = "open-system";
 
+  // Agent status takes the idle capsule when nothing more important is shown.
+  const agentsCapsuleLayer = buildAgentsCapsule();
+  const agentsCardLayer = buildAgentsCard();
+
   const cardPager = createElement("div", {
     className: "card-pager",
     attributes: { "aria-hidden": "true" }
@@ -303,6 +308,8 @@ export function renderIslandTemplate(context: RenderIslandTemplateContext) {
     settingsLayer,
     systemCapsuleLayer,
     systemCardLayer,
+    agentsCapsuleLayer,
+    agentsCardLayer,
     cardPager
   );
   app.append(shell);

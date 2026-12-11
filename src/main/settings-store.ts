@@ -13,7 +13,9 @@ const DEFAULT_SETTINGS: Readonly<UiSettings> = Object.freeze({
   layout: "top-center",
   systemMonitorEnabled: true,
   keyboardLockHintsEnabled: true,
-  startupEnabled: false
+  startupEnabled: false,
+  agentMonitorEnabled: true,
+  agentWebhookEnabled: false
 });
 
 function getSettingsPath() {
@@ -40,6 +42,14 @@ function sanitize(input: unknown): UiSettings {
 
     if (typeof raw.startupEnabled === "boolean") {
       result.startupEnabled = raw.startupEnabled;
+    }
+
+    if (typeof raw.agentMonitorEnabled === "boolean") {
+      result.agentMonitorEnabled = raw.agentMonitorEnabled;
+    }
+
+    if (typeof raw.agentWebhookEnabled === "boolean") {
+      result.agentWebhookEnabled = raw.agentWebhookEnabled;
     }
   }
 

@@ -79,10 +79,11 @@ export const LAYOUT_OPTIONS: ReadonlyArray<{ id: IslandLayout; label: string; hi
   { id: "top-center", label: "顶部居中", hint: "屏幕顶部单胶囊" },
   { id: "classic", label: "经典", hint: "左下胶囊 / 右下系统监控" }
 ];
-export const SETTINGS_NAV_ITEMS: ReadonlyArray<{ page: "appearance" | "layout" | "monitor"; label: string; hint: string }> = [
+export const SETTINGS_NAV_ITEMS: ReadonlyArray<{ page: Exclude<SettingsPage, "hub">; label: string; hint: string }> = [
   { page: "appearance", label: "外观", hint: "玻璃质感与强度" },
   { page: "layout", label: "布局", hint: "胶囊位置与呈现" },
-  { page: "monitor", label: "系统", hint: "系统监控与自启动" }
+  { page: "monitor", label: "系统", hint: "系统监控与自启动" },
+  { page: "agents", label: "Agent", hint: "AI 编程助手状态" }
 ];
 export const PRIVACY_PRIORITY_TRANSITION_MS = 720;
 export const PRIVACY_PRIORITY_STAGE_SWITCH_MS = 360;
@@ -94,7 +95,7 @@ export const CAPSULE_APPEAR_TRANSITION_MS = 220;
 export const PRIORITY_TRANSITION_MEDIA_TO_PRIVACY = "media-to-privacy";
 export const PRIORITY_TRANSITION_PRIVACY_TO_MEDIA = "privacy-to-media";
 
-export type SettingsPage = "hub" | "appearance" | "layout" | "monitor";
+export type SettingsPage = "hub" | "appearance" | "layout" | "monitor" | "agents";
 
 export interface AppState {
   mode: IslandMode;

@@ -20,7 +20,8 @@ export const ISLAND_SIZES: Readonly<Record<IslandMode, Size>> = Object.freeze({
   expanded: { width: 450, height: 336 },
   clipboard: { width: 450, height: 336 },
   settings: { width: 360, height: 324 },
-  system: { width: 360, height: 300 }
+  system: { width: 360, height: 300 },
+  agents: { width: 450, height: 336 }
 });
 
 export const ISLAND_STATE_NAMES = Object.freeze({

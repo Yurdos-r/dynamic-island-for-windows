@@ -38,7 +38,8 @@ Windows x64 版本。
 - 隐私胶囊显示麦克风、摄像头和位置状态，并能合并展示多个同时使用的权限。
 - 剪贴板提示和剪贴板历史界面；已确认加入的历史会持久化，重启后恢复，删除和清空会同步保存。
 - 系统监控胶囊显示 CPU、内存、GPU、磁盘和运行时间。
-- 设置中可调整玻璃样式、布局、系统监控显示、键盘锁定提示和 Windows 开机自启动。
+- Agent 状态：空闲胶囊和 Agent 卡片实时显示本机 AI 编程助手（Claude Code、Codex、T3 Code、Antigravity、DeepSeek、ZCode）在做什么、是否在等你确认；只读读取各自的日志与数据库，零配置。见 [docs/agent-monitor.md](docs/agent-monitor.md)。
+- 设置中可调整玻璃样式、布局、系统监控显示、键盘锁定提示、Agent 状态和 Windows 开机自启动。
 - 托盘菜单支持显示动态岛、切换状态和退出应用。
 - Windows x64 安装包和便携 `.exe` 内置渲染资源、原生辅助程序 `island-helper.exe`（Rust，事件驱动，常驻内存约 3 MB）和本地桥接安全 token。
 
@@ -83,6 +84,8 @@ npm run dist:win
 ### 隐私与本地桥
 
 Dynamic Island for Windows 在本地运行。应用读取本机 Windows 媒体/会话状态、隐私指示器、剪贴板数据和系统指标，仅用于渲染桌面动态岛。已确认的剪贴板历史只保存在本机应用 `userData` 目录，可在剪贴板界面删除或清空。项目没有内置远程分析或遥测服务。
+
+Agent 状态只读访问 `~/.claude`、`~/.codex`、`~/.t3`、`~/.gemini`、`~/.dsh`、`~/.zcode` 下的日志与数据库，从不写入。可选的 Hook 推送默认关闭，开启后只监听 `127.0.0.1:47890`；任务标题（通常是你的提示词）会显示在空闲胶囊上，录屏前可在设置中关闭。
 
 BetterNCM 桥接服务只监听 `127.0.0.1:32147`，并从 0.5.0 起要求所有 HTTP 请求携带 `X-Dynamic-Island-Bridge-Token`。token 由 Dynamic Island for Windows 在本地生成并写入文件桥目录，旧版插件不会继续被信任。
 
@@ -153,7 +156,8 @@ NetEase Cloud Music lyrics bridge:
 - Privacy capsule for microphone, camera, and location activity, including simultaneous permission summaries.
 - Clipboard prompt and clipboard history surface; confirmed history is restored after restart, while deleted and cleared entries stay removed.
 - System monitor capsule for CPU, memory, GPU, disk, and uptime data.
-- Settings for glass style, layout, system monitor visibility, keyboard lock hints, and Windows login auto-start.
+- Agent monitor: the idle capsule and an agent card show what the AI coding agents on this machine (Claude Code, Codex, T3 Code, Antigravity, DeepSeek, ZCode) are doing and whether one is waiting for you. Read-only, zero setup; see [docs/agent-monitor.md](docs/agent-monitor.md).
+- Settings for glass style, layout, system monitor visibility, keyboard lock hints, the agent monitor, and Windows login auto-start.
 - Tray menu for showing the island, switching states, and quitting the app.
 - Windows x64 installer and portable `.exe` builds with bundled renderer assets and the native helper `island-helper.exe` (Rust, event-driven, about 3 MB resident).
 
@@ -198,6 +202,8 @@ Packaged app user data includes:
 ### Privacy
 
 Dynamic Island for Windows runs locally. It reads local Windows media/session state, privacy indicators, clipboard data, and system metrics only to render the desktop island. Confirmed clipboard history is stored locally in the app `userData` directory and can be deleted or cleared from the clipboard surface. It does not include remote analytics or telemetry.
+
+The agent monitor only reads the logs and databases under `~/.claude`, `~/.codex`, `~/.t3`, `~/.gemini`, `~/.dsh` and `~/.zcode`, and never writes there. Its optional hook webhook is off by default and listens only on `127.0.0.1:47890` when enabled. Task titles (often your prompts) appear in the idle capsule; turn the monitor off before sharing your screen if that matters.
 
 The BetterNCM bridge listens only on `127.0.0.1:32147`. Bridge HTTP requests must include `X-Dynamic-Island-Bridge-Token`, and file bridge v2 payloads must include `bridgeToken`. Set `DYNAMIC_ISLAND_BRIDGE_DIR` to override the shared bridge directory.
 

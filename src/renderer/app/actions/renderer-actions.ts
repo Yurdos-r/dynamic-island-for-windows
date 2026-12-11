@@ -50,7 +50,8 @@ export function createRendererActions(options: RendererActionsOptions) {
     island,
     queueSync,
     setMode: modeActions.setMode,
-    hasSystemCard: modeActions.hasSystemCard
+    hasSystemCard: modeActions.hasSystemCard,
+    hasAgentsCard: modeActions.hasAgentsCard
   });
 
   return {

@@ -10,6 +10,8 @@ use serde_json::Value;
 
 use crate::protocol::{dedupe_key, log_line, topic_line, TOPICS};
 
+pub const TOPIC_COUNT: usize = TOPICS.len();
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Topic {
     Media = 0,
@@ -20,9 +22,10 @@ pub enum Topic {
     Disk = 5,
     Keyboard = 6,
     Process = 7,
+    Agents = 8,
 }
 
-pub const ALL_TOPICS: [Topic; 8] = [
+pub const ALL_TOPICS: [Topic; TOPIC_COUNT] = [
     Topic::Media,
     Topic::Clipboard,
     Topic::Privacy,
@@ -31,6 +34,7 @@ pub const ALL_TOPICS: [Topic; 8] = [
     Topic::Disk,
     Topic::Keyboard,
     Topic::Process,
+    Topic::Agents,
 ];
 
 impl Topic {
@@ -45,11 +49,11 @@ impl Topic {
 
 pub struct Hub {
     tx: Sender<String>,
-    subscribed: [AtomicBool; 8],
+    subscribed: [AtomicBool; TOPIC_COUNT],
     /// Set on every subscribe; the topic's owner clears it and force-emits its
     /// current state.
-    initial: [AtomicBool; 8],
-    last: Mutex<[Option<String>; 8]>,
+    initial: [AtomicBool; TOPIC_COUNT],
+    last: Mutex<[Option<String>; TOPIC_COUNT]>,
     /// The message-loop thread's message-only window (as isize, HWND is !Send).
     loop_hwnd: AtomicIsize,
 }
@@ -66,8 +70,8 @@ pub fn init() {
     let (tx, rx) = channel::<String>();
     let hub = Hub {
         tx,
-        subscribed: [const { AtomicBool::new(false) }; 8],
-        initial: [const { AtomicBool::new(false) }; 8],
+        subscribed: [const { AtomicBool::new(false) }; TOPIC_COUNT],
+        initial: [const { AtomicBool::new(false) }; TOPIC_COUNT],
         last: Mutex::new(Default::default()),
         loop_hwnd: AtomicIsize::new(0),
     };

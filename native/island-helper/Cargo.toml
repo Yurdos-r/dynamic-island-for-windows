@@ -10,7 +10,13 @@ name = "island-helper"
 path = "src/main.rs"
 
 [dependencies]
+serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+# agents topic (collectors from agent-island): read-only SQLite (T3, Antigravity,
+# ZCode), zstd session logs (DeepSeek Harness) and lenient timestamp parsing.
+rusqlite = { version = "0.32", features = ["bundled"] }
+ruzstd = "0.7"
+chrono = { version = "0.4", default-features = false, features = ["std", "clock"] }
 # `#[implement]` (COM callback objects) expands to `windows_core::...` paths.
 windows-core = "0.61"
 
@@ -43,6 +49,9 @@ features = [
   "Win32_System_Variant",
   "Win32_Storage_Packaging_Appx",
 ]
+
+[dev-dependencies]
+tempfile = "3"
 
 [profile.release]
 lto = true

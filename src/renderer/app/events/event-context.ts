@@ -9,6 +9,8 @@ export interface RendererEventContext {
   systemMonitorEnabled: boolean;
   keyboardLockHintsEnabled: boolean;
   startupEnabled: boolean;
+  readonly agentMonitorEnabled: boolean;
+  readonly agentWebhookEnabled: boolean;
   privacyState: PrivacySnapshot;
   systemMediaActive: boolean;
   clipboardSnapshot: ClipboardSnapshot;
@@ -31,8 +33,13 @@ export interface RendererEventContext {
   setSystemMonitorEnabled(enabled: boolean): void;
   setKeyboardLockHintsEnabled(enabled: boolean): void;
   setStartupEnabled(enabled: boolean): void;
+  setAgentMonitorEnabled(enabled: boolean): void;
+  setAgentWebhookEnabled(enabled: boolean): void;
   closeSettings(): void;
   closeSystemCard(): void;
+  openAgentsCard(): void;
+  closeAgentsCard(): void;
+  isIdleAgentsActive(): boolean;
   togglePrivacyDetail(): void;
   openClipboardCard(): void;
   acceptClipboardPrompt(restoreAfterAccept?: boolean): Promise<void>;
@@ -77,5 +84,6 @@ export interface IslandApiListenerContext {
   onClipboardUpdate(snapshot: ClipboardSnapshot): void;
   onSystemUpdate(snapshot: SystemSnapshot): void;
   onKeyboardLockUpdate(snapshot: KeyboardLockSnapshot): void;
+  onAgentsUpdate(snapshot: AgentsSnapshot): void;
   onLayoutChanged(settings: UiSettings): void;
 }

@@ -1,0 +1,298 @@
+/* ============================================================
+   Agent monitor: idle capsule (status of the AI coding agents) and the
+   "agents" card. Data comes from island-helper's agents topic.
+   ============================================================ */
+
+#app[data-mode="agents"] {
+  --island-width: 450px;
+  --island-height: 336px;
+  --island-radius: 32px;
+}
+
+#app[data-idle-agents="true"][data-mode="idle"] .agents-capsule-layer,
+#app[data-idle-agents="true"][data-mode="peek"] .agents-capsule-layer,
+#app[data-mode="agents"] .agents-card-layer {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translate3d(0, 0, 0) scale(1);
+  transition-delay: 54ms;
+}
+
+#app[data-idle-agents="true"][data-mode="idle"] .idle-layer,
+#app[data-idle-agents="true"][data-mode="peek"] .idle-layer,
+#app[data-mode="agents"] .shared-album-art,
+#app[data-mode="agents"] .shared-track-copy,
+#app[data-mode="agents"] .privacy-strip {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+#app[data-mode="agents"] .island-shell {
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.045) 42%, rgba(255, 255, 255, 0.1)),
+    rgba(8, 13, 22, 0.58);
+  border-color: rgba(255, 255, 255, 0.24);
+}
+
+#app[data-mode="agents"] .island-shell::before {
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.035) 46%, rgba(255, 255, 255, 0.08)),
+    rgba(2, 6, 23, 0.22);
+  opacity: 1;
+}
+
+/* Brand monogram (no vendor logos). */
+.agent-badge {
+  --agent-color: #94a3b8;
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 26px;
+  height: 26px;
+  border-radius: 9px;
+  color: #fff;
+  background:
+    radial-gradient(circle at 30% 22%, rgba(255, 255, 255, 0.32), transparent 46%),
+    var(--agent-color);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.18),
+    0 0 0 2px rgba(7, 10, 18, 0.9);
+  font-size: 10px;
+  font-weight: 880;
+  letter-spacing: 0;
+  line-height: 1;
+}
+
+/* ---------------------------------------------------------- capsule --- */
+.agents-capsule-layer {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 14px 0 9px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.agents-capsule-badges {
+  display: flex;
+  flex: 0 0 auto;
+}
+
+.agents-capsule-badges .agent-badge + .agent-badge {
+  margin-left: -9px;
+}
+
+.agents-capsule-copy {
+  display: grid;
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: 3px;
+}
+
+.agents-capsule-copy strong,
+.agents-capsule-copy small,
+.agent-row-title,
+.agent-row-action,
+.agent-row-meta,
+.agents-card-title strong,
+.agents-card-title small,
+.agents-card-footer {
+  min-width: 0;
+  overflow: hidden;
+  letter-spacing: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.agents-capsule-copy strong {
+  color: rgba(248, 250, 252, 0.98);
+  font-size: 13px;
+  font-weight: 850;
+  line-height: 1.05;
+}
+
+.agents-capsule-copy small {
+  color: rgba(203, 213, 225, 0.82);
+  font-size: 11px;
+  font-weight: 720;
+  line-height: 1.05;
+}
+
+/* Status light: green while running, amber when waiting on the user. No
+   animation: the once-a-second time readout already shows it is live, and an
+   infinite animation would keep the compositor busy for as long as an agent runs. */
+.agents-capsule-status {
+  flex: 0 0 auto;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #34d399;
+  box-shadow: 0 0 8px rgba(52, 211, 153, 0.7);
+}
+
+.agents-capsule-layer[data-status="waiting"] .agents-capsule-status {
+  background: #fbbf24;
+  box-shadow: 0 0 9px rgba(251, 191, 36, 0.8);
+}
+
+.agents-capsule-layer[data-status="done"] .agents-capsule-status {
+  background: #60a5fa;
+  box-shadow: none;
+}
+
+.agents-capsule-layer[data-status="error"] .agents-capsule-status {
+  background: #f87171;
+  box-shadow: none;
+}
+
+.agents-capsule-time {
+  flex: 0 0 auto;
+  min-width: 34px;
+  color: rgba(226, 232, 240, 0.86);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  text-align: right;
+}
+
+/* ------------------------------------------------------------- card --- */
+.agents-card-layer {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 10px;
+  padding: 16px 16px 26px;
+}
+
+.agents-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.agents-card-title {
+  display: grid;
+  min-width: 0;
+  gap: 5px;
+}
+
+.agents-card-title strong {
+  color: rgba(248, 250, 252, 0.98);
+  font-size: 17px;
+  font-weight: 880;
+  line-height: 1;
+}
+
+.agents-card-title small,
+.agents-card-footer {
+  color: rgba(148, 163, 184, 0.95);
+  font-size: 11px;
+  font-weight: 720;
+  line-height: 1.1;
+}
+
+.agents-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.agents-list::-webkit-scrollbar {
+  display: none;
+}
+
+.agent-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 15px;
+  background: rgba(255, 255, 255, 0.055);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+}
+
+.agent-row[data-status="waiting"] {
+  background: rgba(251, 191, 36, 0.1);
+  box-shadow: inset 0 0 0 1px rgba(251, 191, 36, 0.22);
+}
+
+.agent-row[data-status="done"],
+.agent-row[data-status="error"] {
+  opacity: 0.72;
+}
+
+.agent-row-copy {
+  display: grid;
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: 3px;
+}
+
+.agent-row-title {
+  color: rgba(248, 250, 252, 0.97);
+  font-size: 13px;
+  font-weight: 840;
+  line-height: 1.1;
+}
+
+.agent-row-action {
+  color: rgba(203, 213, 225, 0.9);
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.agent-row-meta {
+  color: rgba(148, 163, 184, 0.86);
+  font-size: 10.5px;
+  font-weight: 660;
+  line-height: 1.1;
+}
+
+.agent-row-side {
+  display: grid;
+  flex: 0 0 auto;
+  justify-items: end;
+  gap: 5px;
+}
+
+.agent-status-chip {
+  padding: 3px 7px;
+  border-radius: 999px;
+  color: #a7f3d0;
+  background: rgba(52, 211, 153, 0.14);
+  font-size: 10px;
+  font-weight: 820;
+  line-height: 1;
+}
+
+.agent-row[data-status="waiting"] .agent-status-chip {
+  color: #fde68a;
+  background: rgba(251, 191, 36, 0.18);
+}
+
+.agent-row[data-status="done"] .agent-status-chip {
+  color: #bfdbfe;
+  background: rgba(96, 165, 250, 0.16);
+}
+
+.agent-row[data-status="error"] .agent-status-chip {
+  color: #fecaca;
+  background: rgba(248, 113, 113, 0.16);
+}
+
+.agent-row-time {
+  color: rgba(226, 232, 240, 0.86);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 780;
+}
+
+.settings-toggle:disabled {
+  cursor: default;
+  opacity: 0.45;
+}

@@ -25,4 +25,5 @@ declare global {
   type SystemDisk = Contracts.SystemDisk;
   type SystemSnapshot = Contracts.SystemSnapshot;
   type LyricLine = Contracts.LyricLine;
+  type AgentsSnapshot = Contracts.AgentsSnapshot;
 }

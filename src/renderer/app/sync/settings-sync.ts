@@ -24,4 +24,11 @@ export function syncSettingsSurface(context: ViewSyncContext) {
   context.app.querySelectorAll<HTMLButtonElement>('[data-action="toggle-startup"]').forEach((toggle) => {
     setChecked(toggle, context.startupEnabled);
   });
+  context.app.querySelectorAll<HTMLButtonElement>('[data-action="toggle-agent-monitor"]').forEach((toggle) => {
+    setChecked(toggle, context.agentMonitorEnabled);
+  });
+  context.app.querySelectorAll<HTMLButtonElement>('[data-action="toggle-agent-webhook"]').forEach((toggle) => {
+    setChecked(toggle, context.agentWebhookEnabled);
+    toggle.disabled = !context.agentMonitorEnabled;
+  });
 }

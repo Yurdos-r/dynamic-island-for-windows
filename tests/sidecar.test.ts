@@ -341,6 +341,15 @@ describe.skipIf(process.platform !== "win32" || !existsSync(helperPath))("island
     // "seek" has no media key, so this never touches the user's playback.
     await expect(sidecar.request("media.key", { action: "seek" })).resolves.toMatchObject({ ok: false });
 
+    // The agents topic only reads the user's agent logs; with the webhook
+    // off (port 0) it opens no socket.
+    await expect(sidecar.request("agents.configure", { webhookPort: 0 })).resolves.toMatchObject({ ok: true, webhook: "off" });
+    const agents: any[] = [];
+    sidecar.subscribe("agents", { onValue: (value) => agents.push(value) });
+    await vi.waitFor(() => expect(agents.length).toBeGreaterThan(0), { timeout: 15_000 });
+    expect(Array.isArray(agents[0].agents)).toBe(true);
+    expect(agents[0].sources.map((s: any) => s.kind)).toEqual(["claude", "codex", "t3", "antigravity", "deepseek", "zcode"]);
+
     const pid = sidecar.pid!;
     sidecar.stop();
     await vi.waitFor(
@@ -349,5 +358,7 @@ describe.skipIf(process.platform !== "win32" || !existsSync(helperPath))("island
       },
       { timeout: 3000 }
     );
-  });
+    // The agents topic's first pass reads the tails of real agent logs, which
+    // can take seconds while the rest of the suite loads the machine.
+  }, 20_000);
 });
