@@ -1,6 +1,6 @@
 {
   "name": "dynamic-island-for-windows",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "A Windows-first Dynamic Island prototype inspired by Ripple.",
   "main": "dist-electron/main.js",
   "author": "Open Tools",
