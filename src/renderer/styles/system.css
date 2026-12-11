@@ -12,8 +12,6 @@
     0 14px 40px rgba(0, 0, 0, 0.28),
     inset 0 1px 1px rgba(255, 255, 255, 0.34),
     inset 0 -1px 1px rgba(255, 255, 255, 0.08);
-  backdrop-filter: blur(calc(var(--glass-blur) + 10px)) saturate(calc(var(--glass-saturate) * 1.22)) brightness(0.96);
-  -webkit-backdrop-filter: blur(calc(var(--glass-blur) + 10px)) saturate(calc(var(--glass-saturate) * 1.22)) brightness(0.96);
   transition:
     width 480ms var(--ease-spring),
     height 480ms var(--ease-spring),

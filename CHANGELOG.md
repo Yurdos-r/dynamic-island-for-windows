@@ -40,6 +40,15 @@
   packaged app no longer contains any `node_modules`.
 - BetterNCM bridge plugin 0.6.0. Older plugins keep working; they just poll as before.
 - The bridge token is regenerated on every launch.
+- `npm run dev` and `npm start` render with the GPU like the packaged app instead of forcing
+  `--software-rendering`; `npm run dev:soft` keeps the old software path. Start-with-Windows from a source
+  checkout no longer adds `--software-rendering` either (turn it off and on again once to update an existing
+  entry).
+- The island no longer sets `backdrop-filter` on its shell. The window is transparent, so there is nothing
+  behind the island to blur: removing it changes no pixels in any mode or glass style. It also made no
+  measurable CPU or memory difference, so this is a cleanup, not a speedup. The glass intensity setting still
+  controls the liquid styles' tint; the settings previews and the clipboard delete dialog, which do sit on top
+  of other content, keep their blur.
 - The main process and preload are bundled with esbuild into `dist-electron/`; the preload imports the shared IPC
   contract instead of a copy.
 - `src/main/window/` is six TypeScript modules instead of 23 JavaScript files (config, layout, interaction,

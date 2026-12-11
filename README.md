@@ -49,7 +49,7 @@ npm install
 npm run dev
 ```
 
-`npm run dev` 会启动 Vite `http://127.0.0.1:5173`，并用软件渲染模式打开 Electron。
+`npm run dev` 会启动 Vite `http://127.0.0.1:5173` 并打开 Electron，渲染路径和发布版一致（GPU 合成）。显卡驱动有问题时可以改用 `npm run dev:soft`，它会加上 `--software-rendering` 走软件渲染。
 
 本地生产模式运行：
 
@@ -163,6 +163,8 @@ NetEase Cloud Music lyrics bridge:
 npm install
 npm run dev
 ```
+
+`npm run dev` renders the same way as the packaged app (GPU compositing). If your graphics driver misbehaves, `npm run dev:soft` adds `--software-rendering`.
 
 For a local production-style run without the Vite dev server:
 

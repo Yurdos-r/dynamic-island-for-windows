@@ -189,3 +189,31 @@ Packaged build, idle, top-center layout, 120 s / 90 s:
 The monitor costs about 0.8 % of a core: Node samples CPU and memory every second and the island redraws its
 tiles, and island-helper reads the GPU counters every 1.5 s. island-helper's private memory is 7–8 MB once
 the GPU counters have been opened (PDH stays loaded after the monitor is turned off), 3 MB before.
+
+## Phase 6: rendering — 2026-12-11
+
+`npm run dev` / `npm start` now use the GPU path like the packaged build (`npm run dev:soft` keeps
+`--software-rendering`), so local measurements match what users run.
+
+The island shell's `backdrop-filter` (blur, saturate, brightness, and the SVG displacement in the liquid-svg
+style) was removed. Before removing it, each mode (idle, hover, expanded, clipboard, settings, system, privacy) ×
+glass style (classic, liquid-css, liquid-svg) was captured over CDP with all transitions frozen, then again with
+the filter disabled, then again with it restored: disabling it changed 0 pixels in every case, because the
+transparent window has nothing behind the shell.
+
+Two packaged builds that differ only in that CSS, run through the same sequence (fresh start, 60 s idle, then
+the island toggled between idle and expanded every 700 ms over CDP):
+
+| | Before | After |
+|---|---:|---:|
+| Idle total private memory | 183 MB | 183 MB |
+| Idle CPU (% of one core) | 0.94 % | 0.86 % |
+| Expand/collapse loop CPU, 4 runs | 54.5 / 55.5 / 55.9 / 56.8 % | 48.3 / 50.9 / 61.7 / 63.3 % |
+| Private memory during the loop | 470–530 MB | 470–530 MB |
+| 60 s after the loop | 294 MB | 290 MB |
+
+No measurable difference: Chromium evidently does little work for a backdrop filter over transparent pixels.
+The change stays as a cleanup. What the loop does show is that the expensive part is the animation itself
+(about half a core while the island morphs continuously), and that the GPU process keeps about 100 MB after
+animating that it does not return while idle. Real use animates a few times a minute at most.
+

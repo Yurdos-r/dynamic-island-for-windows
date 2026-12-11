@@ -9,7 +9,7 @@ function getStartupArguments() {
     return [];
   }
 
-  return [app.getAppPath(), "--software-rendering"];
+  return [app.getAppPath()];
 }
 
 function getStartupLoginItemOptions() {
