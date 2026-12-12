@@ -183,24 +183,54 @@ export function createSidecarTaskbarWatch(options: { sidecar: Sidecar; onUpdate?
 export function createSidecarSystemProbe(options: { sidecar: Sidecar }) {
   const gpu = createSidecarTopicSource(options.sidecar, "gpu");
   const disk = createSidecarTopicSource(options.sidecar, "disk");
-  let gpuPercent = 0;
+  let gpuPercent: number | undefined;
   let diskItems: unknown[] = [];
+  let started = false;
+  let gpuNeeded = true;
+
+  function startGpu() {
+    gpuPercent = undefined;
+    gpu.start((value) => {
+      gpuPercent = Math.max(0, Math.min(100, Math.round(Number(value.gpuPercent) || 0)));
+    });
+  }
+
+  function stopGpu() {
+    gpu.stop();
+    gpuPercent = undefined;
+  }
 
   return {
     start() {
-      gpu.start((value) => {
-        gpuPercent = Math.max(0, Math.min(100, Math.round(Number(value.gpuPercent) || 0)));
-      });
+      started = true;
+      gpuNeeded = true;
+      startGpu();
       disk.start((value) => {
         diskItems = Array.isArray(value.disks) ? value.disks : [];
       });
       return true;
     },
     stop() {
-      gpu.stop();
+      started = false;
+      stopGpu();
       disk.stop();
-      gpuPercent = 0;
       diskItems = [];
+    },
+    // The helper samples the GPU counters only while subscribed, so pausing the
+    // topic while Argus supplies the GPU reading saves that work.
+    setGpuNeeded(needed: boolean) {
+      if (needed === gpuNeeded) {
+        return;
+      }
+      gpuNeeded = needed;
+      if (!started) {
+        return;
+      }
+      if (needed) {
+        startGpu();
+      } else {
+        stopGpu();
+      }
     },
     getGpuPercent: () => gpuPercent,
     getDiskItems: () => diskItems

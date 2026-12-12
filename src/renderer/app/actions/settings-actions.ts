@@ -174,6 +174,21 @@ export function createSettingsActions(options: SettingsActionsOptions) {
     });
   }
 
+  function setSystemArgusEnabled(enabled: boolean) {
+    if (enabled === runtime.systemArgusEnabled) {
+      return;
+    }
+
+    runtime.systemArgusEnabled = enabled;
+    queueSync();
+    void island?.setSystemArgus(enabled).then((value) => {
+      if (typeof value === "boolean" && value !== runtime.systemArgusEnabled) {
+        runtime.systemArgusEnabled = value;
+        queueSync();
+      }
+    });
+  }
+
   function setStartupEnabled(enabled: boolean) {
     if (enabled === runtime.startupEnabled) {
       return;
@@ -207,6 +222,9 @@ export function createSettingsActions(options: SettingsActionsOptions) {
     }
     if (settings && typeof settings.agentWebhookEnabled === "boolean") {
       runtime.agentWebhookEnabled = settings.agentWebhookEnabled;
+    }
+    if (settings && typeof settings.systemArgusEnabled === "boolean") {
+      runtime.systemArgusEnabled = settings.systemArgusEnabled;
     }
     ensureSystemModeValid();
     queueSync();
@@ -331,6 +349,7 @@ export function createSettingsActions(options: SettingsActionsOptions) {
     setSettingsPage,
     setStartupEnabled,
     setKeyboardLockHintsEnabled,
+    setSystemArgusEnabled,
     setSystemMonitorEnabled
   };
 }

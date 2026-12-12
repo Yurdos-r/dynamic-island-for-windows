@@ -18,6 +18,10 @@ export function syncSettingsSurface(context: ViewSyncContext) {
   context.app.querySelectorAll<HTMLButtonElement>('[data-action="toggle-system-monitor"]').forEach((toggle) => {
     setChecked(toggle, context.systemMonitorEnabled);
   });
+  context.app.querySelectorAll<HTMLButtonElement>('[data-action="toggle-system-argus"]').forEach((toggle) => {
+    setChecked(toggle, context.systemArgusEnabled);
+    toggle.disabled = !context.systemMonitorEnabled;
+  });
   context.app.querySelectorAll<HTMLButtonElement>('[data-action="toggle-keyboard-lock-hints"]').forEach((toggle) => {
     setChecked(toggle, context.keyboardLockHintsEnabled);
   });

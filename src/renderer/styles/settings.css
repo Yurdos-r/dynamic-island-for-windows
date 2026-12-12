@@ -200,6 +200,11 @@
     box-shadow 200ms ease;
 }
 
+/* The system page holds four toggles; slightly tighter rows keep it inside the card. */
+.settings-page-monitor .settings-toggle {
+  padding-block: 12px;
+}
+
 .settings-toggle:hover {
   background: rgba(255, 255, 255, 0.09);
 }

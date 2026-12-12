@@ -63,6 +63,13 @@ function handleSettingsClick(
     return;
   }
 
+  if (action === "toggle-system-argus") {
+    if (context.systemMonitorEnabled) {
+      context.setSystemArgusEnabled(!context.systemArgusEnabled);
+    }
+    return;
+  }
+
   if (action === "toggle-agent-webhook") {
     if (context.agentMonitorEnabled) {
       context.setAgentWebhookEnabled(!context.agentWebhookEnabled);

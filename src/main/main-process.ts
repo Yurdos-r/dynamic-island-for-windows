@@ -11,7 +11,7 @@ import { registerIslandIpcHandlers } from "./ipc-handlers";
 import { createStartupLogger } from "./logger";
 import { startReporting as startSpawnReporting } from "./diagnostics/spawn-counter";
 import { applyStartupEnabled, readStartupEnabled } from "./startup-settings";
-import { IPC_CHANNELS } from "../shared/contracts";
+import { IPC_CHANNELS, type UiSettings } from "../shared/contracts";
 import { createIslandWindowManager } from "./window/window-manager";
 import { ISLAND_STATE_NAMES } from "./window/config";
 import { DEFAULT_SETTINGS, VALID_LAYOUTS, readUiSettings, writeUiSettings } from "./settings-store";
@@ -36,8 +36,17 @@ const OPAQUE_WINDOW = process.argv.includes("--opaque-window");
 let tray: Tray | undefined;
 let providers: IslandProviderOrchestrator | undefined;
 let windowManager: IslandWindowManager | undefined;
-// Agent monitor settings live here: they only drive a provider, not the windows.
-let agentSettings = { agentMonitorEnabled: DEFAULT_SETTINGS.agentMonitorEnabled, agentWebhookEnabled: DEFAULT_SETTINGS.agentWebhookEnabled };
+// Settings that only drive providers, not the windows: the agent monitor and the
+// system monitor's data source.
+type ProviderSettings = Pick<UiSettings, "agentMonitorEnabled" | "agentWebhookEnabled" | "systemArgusEnabled">;
+function pickProviderSettings(settings: UiSettings): ProviderSettings {
+  return {
+    agentMonitorEnabled: settings.agentMonitorEnabled,
+    agentWebhookEnabled: settings.agentWebhookEnabled,
+    systemArgusEnabled: settings.systemArgusEnabled
+  };
+}
+let providerSettings: ProviderSettings = pickProviderSettings(DEFAULT_SETTINGS);
 
 app.setName("Dynamic Island for Windows");
 if (process.platform === "win32") {
@@ -51,7 +60,7 @@ startSpawnReporting(logStartup);
 function getCurrentUiSettings() {
   return {
     ...(windowManager?.getUiSettings() ?? DEFAULT_SETTINGS),
-    ...agentSettings,
+    ...providerSettings,
     startupEnabled: readStartupEnabled()
   };
 }
@@ -65,13 +74,13 @@ function broadcastUiSettings() {
   });
 }
 
-function applyAgentSettings(patch: Partial<typeof agentSettings>) {
-  const saved = writeUiSettings({ ...agentSettings, ...patch });
-  agentSettings = { agentMonitorEnabled: saved.agentMonitorEnabled, agentWebhookEnabled: saved.agentWebhookEnabled };
-  logStartup("apply-agent-settings", agentSettings);
-  providers?.syncAgentMonitor(agentSettings);
+function applyProviderSettings(patch: Partial<ProviderSettings>) {
+  providerSettings = pickProviderSettings(writeUiSettings({ ...providerSettings, ...patch }));
+  logStartup("apply-provider-settings", providerSettings);
+  providers?.syncAgentMonitor(providerSettings);
+  providers?.syncSystemSource(providerSettings);
   broadcastUiSettings();
-  return agentSettings;
+  return providerSettings;
 }
 
 function registerIpcHandlers() {
@@ -103,8 +112,9 @@ function registerIpcHandlers() {
       broadcastUiSettings();
       return startupEnabled;
     },
-    applyAgentMonitorEnabled: (enabled) => applyAgentSettings({ agentMonitorEnabled: enabled }).agentMonitorEnabled,
-    applyAgentWebhookEnabled: (enabled) => applyAgentSettings({ agentWebhookEnabled: enabled }).agentWebhookEnabled,
+    applyAgentMonitorEnabled: (enabled) => applyProviderSettings({ agentMonitorEnabled: enabled }).agentMonitorEnabled,
+    applyAgentWebhookEnabled: (enabled) => applyProviderSettings({ agentWebhookEnabled: enabled }).agentWebhookEnabled,
+    applySystemArgusEnabled: (enabled) => applyProviderSettings({ systemArgusEnabled: enabled }).systemArgusEnabled,
     setSystemInteracting: (interacting) => windowManager?.setSystemInteracting(interacting),
     wakeMainHover: () => windowManager?.wakeHoverDetection(),
     wakeSystemHover: () => windowManager?.wakeSystemHoverDetection(),
@@ -160,7 +170,7 @@ if (!hasSingleInstanceLock) {
       ui.startupEnabled = readStartupEnabled();
     }
     logStartup("ui-settings", ui);
-    agentSettings = { agentMonitorEnabled: ui.agentMonitorEnabled, agentWebhookEnabled: ui.agentWebhookEnabled };
+    providerSettings = pickProviderSettings(ui);
 
     windowManager = createIslandWindowManager({
       getDevServerUrl,
@@ -185,6 +195,9 @@ if (!hasSingleInstanceLock) {
       emitSystemSnapshot: (snapshot) => windowManager?.handleSystemSnapshot(snapshot),
       emitTaskbarSnapshot: (snapshot) => windowManager?.handleTaskbarSnapshot(snapshot)
     });
+    // Before the window manager starts the system monitor, so its first poll
+    // already uses the chosen source.
+    providers.syncSystemSource(providerSettings);
 
     createWindows();
     createTray();

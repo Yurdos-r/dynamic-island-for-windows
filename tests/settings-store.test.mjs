@@ -36,4 +36,10 @@ describe("ui settings store", () => {
       agentWebhookEnabled: false
     });
   });
+
+  it("leaves the Argus source off unless it is set to true", () => {
+    expect(sanitizeUiSettings({}).systemArgusEnabled).toBe(false);
+    expect(sanitizeUiSettings({ systemArgusEnabled: true }).systemArgusEnabled).toBe(true);
+    expect(sanitizeUiSettings({ systemArgusEnabled: "true" }).systemArgusEnabled).toBe(false);
+  });
 });

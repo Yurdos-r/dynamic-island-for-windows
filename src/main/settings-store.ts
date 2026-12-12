@@ -15,7 +15,8 @@ const DEFAULT_SETTINGS: Readonly<UiSettings> = Object.freeze({
   keyboardLockHintsEnabled: true,
   startupEnabled: false,
   agentMonitorEnabled: true,
-  agentWebhookEnabled: false
+  agentWebhookEnabled: false,
+  systemArgusEnabled: false
 });
 
 function getSettingsPath() {
@@ -50,6 +51,10 @@ function sanitize(input: unknown): UiSettings {
 
     if (typeof raw.agentWebhookEnabled === "boolean") {
       result.agentWebhookEnabled = raw.agentWebhookEnabled;
+    }
+
+    if (typeof raw.systemArgusEnabled === "boolean") {
+      result.systemArgusEnabled = raw.systemArgusEnabled;
     }
   }
 

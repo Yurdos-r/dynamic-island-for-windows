@@ -63,6 +63,7 @@ const api: IslandApi = {
   setKeyboardLockHints: (enabled) => ipcRenderer.invoke(IPC_CHANNELS.setKeyboardLockHints, Boolean(enabled)),
   setAgentMonitor: (enabled) => ipcRenderer.invoke(IPC_CHANNELS.setAgentMonitor, Boolean(enabled)),
   setAgentWebhook: (enabled) => ipcRenderer.invoke(IPC_CHANNELS.setAgentWebhook, Boolean(enabled)),
+  setSystemArgus: (enabled) => ipcRenderer.invoke(IPC_CHANNELS.setSystemArgus, Boolean(enabled)),
   setStartup: (enabled) => ipcRenderer.invoke(IPC_CHANNELS.setStartup, Boolean(enabled)),
   writeClipboardText: (text) => ipcRenderer.invoke(IPC_CHANNELS.clipboardWrite, typeof text === "string" ? text : ""),
   acceptClipboardPending: (id) => ipcRenderer.invoke(IPC_CHANNELS.clipboardAcceptPending, safeId(id)),

@@ -15,6 +15,7 @@ export interface RendererRuntimeState {
   startupEnabled: boolean;
   agentMonitorEnabled: boolean;
   agentWebhookEnabled: boolean;
+  systemArgusEnabled: boolean;
   agentsSnapshot: AgentsSnapshot;
   keyboardLockHint: KeyboardLockHint | undefined;
   keyboardLockReturnMode: IslandMode;
@@ -94,6 +95,7 @@ export function createRendererRuntimeState(options: RendererRuntimeStateOptions)
     startupEnabled: false,
     agentMonitorEnabled: true,
     agentWebhookEnabled: false,
+    systemArgusEnabled: false,
     agentsSnapshot: { available: false, agents: [], sources: [], updatedAt: 0 },
     keyboardLockHint: undefined,
     keyboardLockReturnMode: "idle",

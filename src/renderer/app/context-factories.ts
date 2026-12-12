@@ -85,6 +85,7 @@ export function createViewSyncContext(options: ViewSyncContextOptions): ViewSync
     set startupEnabled(value: boolean) { runtime.startupEnabled = value; },
     get agentMonitorEnabled() { return runtime.agentMonitorEnabled; },
     get agentWebhookEnabled() { return runtime.agentWebhookEnabled; },
+    get systemArgusEnabled() { return runtime.systemArgusEnabled; },
     get agentsSnapshot() { return runtime.agentsSnapshot; },
     get keyboardLockHint() { return runtime.keyboardLockHint; },
     set keyboardLockHint(value: KeyboardLockHint | undefined) { runtime.keyboardLockHint = value; },
@@ -121,6 +122,7 @@ interface RendererEventActions {
   setStartupEnabled(enabled: boolean): void;
   setAgentMonitorEnabled(enabled: boolean): void;
   setAgentWebhookEnabled(enabled: boolean): void;
+  setSystemArgusEnabled(enabled: boolean): void;
   closeSettings(): void;
   closeSystemCard(): void;
   openAgentsCard(): void;
@@ -188,6 +190,7 @@ export function createRendererEventContext(options: RendererEventContextOptions)
     set startupEnabled(value: boolean) { runtime.startupEnabled = value; },
     get agentMonitorEnabled() { return runtime.agentMonitorEnabled; },
     get agentWebhookEnabled() { return runtime.agentWebhookEnabled; },
+    get systemArgusEnabled() { return runtime.systemArgusEnabled; },
     get privacyState() { return runtime.privacyState; },
     set privacyState(value: PrivacySnapshot) { runtime.privacyState = value; },
     get systemMediaActive() { return runtime.systemMediaActive; },

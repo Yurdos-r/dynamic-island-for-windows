@@ -4,6 +4,7 @@ import { createMediaController } from "../media";
 import { createClipboardMonitor } from "../clipboard";
 import { createPrivacyMonitor } from "../privacy";
 import { createSystemMonitor } from "../system-monitor";
+import { createArgusSource } from "../argus";
 import { createKeyboardLockMonitor } from "../keyboard-lock";
 import { createAgentMonitor, type AgentMonitorConfig } from "../agents";
 import { createSidecar } from "../native/sidecar";
@@ -116,7 +117,8 @@ function createIslandProviderOrchestrator(options: ProviderOrchestratorOptions =
   const systemMonitor = createSystemMonitor({
     logStartup,
     emitSnapshot: emitSystemSnapshot,
-    ...(sidecar && { probe: createSidecarSystemProbe({ sidecar }) })
+    ...(sidecar && { probe: createSidecarSystemProbe({ sidecar }) }),
+    argus: createArgusSource({ logStartup })
   });
   const agentMonitor = createAgentMonitor({
     logStartup,
@@ -177,6 +179,12 @@ function createIslandProviderOrchestrator(options: ProviderOrchestratorOptions =
     setProviderRunning("agents", settings.agentMonitorEnabled !== false);
   }
 
+  // Argus is only consulted while the user turned it on in settings; it is
+  // spawned only while the system monitor runs.
+  function syncSystemSource(settings: Partial<UiSettings> = {}) {
+    systemMonitor.setArgusEnabled(settings.systemArgusEnabled === true);
+  }
+
   function stopAll() {
     for (const name of [...running]) {
       setProviderRunning(name, false);
@@ -195,6 +203,7 @@ function createIslandProviderOrchestrator(options: ProviderOrchestratorOptions =
     startTaskbarWatch: () => setProviderRunning("taskbar", true),
     stopAll,
     syncAgentMonitor,
+    syncSystemSource,
     syncKeyboardLockHintsRunning: (enabled: boolean) => setProviderRunning("keyboardLock", enabled),
     syncSystemMonitorRunning: (enabled: boolean) => setProviderRunning("system", enabled),
     writeClipboardText: (text: string) => clipboardMonitor.writeText(text)

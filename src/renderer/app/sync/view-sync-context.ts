@@ -30,6 +30,7 @@ export interface ViewSyncContext {
   startupEnabled: boolean;
   readonly agentMonitorEnabled: boolean;
   readonly agentWebhookEnabled: boolean;
+  readonly systemArgusEnabled: boolean;
   readonly agentsSnapshot: AgentsSnapshot;
   keyboardLockHint: KeyboardLockHint | undefined;
   systemSnapshot: SystemSnapshot;

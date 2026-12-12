@@ -50,6 +50,7 @@ export const IPC_CHANNELS = Object.freeze({
   setStartup: "island:set-startup",
   setAgentMonitor: "island:set-agent-monitor",
   setAgentWebhook: "island:set-agent-webhook",
+  setSystemArgus: "island:set-system-argus",
   setInteracting: "island:set-interacting",
   pointerActivity: "island:pointer-activity",
   setMode: "island:set-mode",
@@ -79,6 +80,8 @@ export interface UiSettings {
   agentMonitorEnabled: boolean;
   /** Accept pushed agent events on 127.0.0.1:47890 (see docs/agent-monitor.md). */
   agentWebhookEnabled: boolean;
+  /** Read CPU, memory and GPU from Argus when it is installed and running. */
+  systemArgusEnabled: boolean;
 }
 
 export const AGENT_KINDS = Object.freeze(["claude", "codex", "t3", "antigravity", "deepseek", "zcode"] as const);
@@ -226,7 +229,14 @@ export interface SystemSnapshot {
   coreCount: number;
   state: SystemState;
   updatedAt: number;
+  /** Where CPU, memory and GPU came from; "argus" only while Argus answers. */
+  source?: SystemSource;
+  cpuCelsius?: number;
+  cpuWatts?: number;
+  gpuCelsius?: number;
 }
+
+export type SystemSource = "builtin" | "argus";
 
 type Unsubscribe = () => void;
 
@@ -245,6 +255,7 @@ export interface IslandApi {
   setStartup(enabled: boolean): Promise<boolean>;
   setAgentMonitor(enabled: boolean): Promise<boolean>;
   setAgentWebhook(enabled: boolean): Promise<boolean>;
+  setSystemArgus(enabled: boolean): Promise<boolean>;
   writeClipboardText(text: string): Promise<ClipboardWriteResult>;
   acceptClipboardPending(id: string): Promise<ClipboardWriteResult>;
   dismissClipboardPending(id: string): Promise<ClipboardWriteResult>;

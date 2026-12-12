@@ -185,10 +185,27 @@ export function buildSettingsLayer() {
   });
   monitorToggleTrack.append(createElement("span", { className: "settings-toggle-thumb" }));
   monitorToggle.append(monitorToggleCopy, monitorToggleTrack);
-  const monitorHint = createElement("p", {
-    className: "settings-toggle-hint",
-    text: "关闭后，经典布局右下角的监控胶囊与顶部居中的系统卡片都会隐藏。"
+  const argusToggle = createElement("button", {
+    className: "settings-toggle",
+    attributes: {
+      type: "button",
+      role: "switch",
+      "aria-checked": "false",
+      "aria-label": "使用 Argus 数据"
+    },
+    dataset: { action: "toggle-system-argus" }
   });
+  const argusToggleCopy = createElement("span", { className: "settings-toggle-copy" });
+  argusToggleCopy.append(
+    createElement("strong", { text: "使用 Argus 数据" }),
+    createElement("small", { text: "CPU / 内存 / GPU 读数及温度，未运行时用内置读数" })
+  );
+  const argusToggleTrack = createElement("span", {
+    className: "settings-toggle-track",
+    attributes: { "aria-hidden": "true" }
+  });
+  argusToggleTrack.append(createElement("span", { className: "settings-toggle-thumb" }));
+  argusToggle.append(argusToggleCopy, argusToggleTrack);
   const keyboardToggle = createElement("button", {
     className: "settings-toggle",
     attributes: {
@@ -231,7 +248,8 @@ export function buildSettingsLayer() {
   });
   startupToggleTrack.append(createElement("span", { className: "settings-toggle-thumb" }));
   startupToggle.append(startupToggleCopy, startupToggleTrack);
-  monitorPage.append(buildSubHeader("系统"), monitorToggle, keyboardToggle, startupToggle, monitorHint);
+  // Four toggles fill the 324 px settings card, so this page has no hint line.
+  monitorPage.append(buildSubHeader("系统"), monitorToggle, argusToggle, keyboardToggle, startupToggle);
 
   // ——— 二级页：Agent（AI 编程助手监控） ———
   const agentsPage = createElement("section", {

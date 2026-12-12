@@ -1,5 +1,6 @@
 import os from "node:os";
 import type { SystemDisk, SystemSnapshot, SystemState } from "../shared/contracts";
+import type { ArgusReadings, ArgusSource } from "./argus";
 import type { LogStartup } from "./logger";
 import { asRecord, errorMessage } from "./util";
 
@@ -7,8 +8,11 @@ import { asRecord, errorMessage } from "./util";
 export interface SystemProbe {
   start(): void;
   stop(): void;
-  getGpuPercent(): number;
+  /** Undefined until a reading arrives after the GPU topic (re)starts. */
+  getGpuPercent(): number | undefined;
   getDiskItems(): unknown;
+  /** Pause the GPU reading while another source (Argus) supplies it. */
+  setGpuNeeded?(needed: boolean): void;
 }
 
 interface CpuSample {
@@ -20,6 +24,9 @@ const SYSTEM_MONITOR_INTERVAL_MS = 1000;
 
 // GPU and fixed-disk metrics come from island-helper (createSidecarSystemProbe);
 // without it they read as 0 / none. CPU, memory and uptime come from Node's os.
+// With the Argus source on, CPU, memory and GPU come from Argus whenever it
+// answers; disks and uptime always come from here, since Argus has no
+// per-volume free space.
 const UNAVAILABLE_PROBE: SystemProbe = Object.freeze({
   start() {},
   stop() {},
@@ -104,55 +111,89 @@ interface SystemMonitorOptions {
   logStartup?: LogStartup;
   emitSnapshot?: (snapshot: SystemSnapshot) => void;
   probe?: SystemProbe;
+  argus?: ArgusSource;
 }
 
 function createSystemMonitor(options: SystemMonitorOptions = {}) {
   const logStartup = options.logStartup ?? (() => {});
   const emitSnapshot = options.emitSnapshot ?? (() => {});
   const probe = options.probe || UNAVAILABLE_PROBE;
+  const argus = options.argus;
   let timer: NodeJS.Timeout | undefined;
   let previousCpuSample = readCpuSample();
   const coreCount = os.cpus().length;
   let pollInFlight = false;
   let lastPayload = "";
+  let argusEnabled = false;
+  // Bumped by stop(), so a poll still waiting on Argus does not emit afterwards.
+  let generation = 0;
+  let lastGpuPercent = 0;
+  let gpuNeeded = true;
 
-  function poll() {
+  function setGpuNeeded(needed: boolean) {
+    if (needed !== gpuNeeded) {
+      gpuNeeded = needed;
+      probe.setGpuNeeded?.(needed);
+    }
+  }
+
+  function buildSnapshot(readings: ArgusReadings | undefined): SystemSnapshot {
+    const nextCpuSample = readCpuSample();
+    const builtinCpuPercent = calculateCpuUsage(previousCpuSample, nextCpuSample);
+    previousCpuSample = nextCpuSample;
+
+    const totalMemory = os.totalmem();
+    const usedMemory = Math.max(0, totalMemory - os.freemem());
+    const diskItems = normalizeDiskItems(probe.getDiskItems());
+    const primaryDisk = diskItems[0];
+    const diskPercent = primaryDisk?.usedPercent || 0;
+
+    // Argus supplies the GPU reading while it answers; the helper's resumes on
+    // a miss, and until its first reading the last known value stands in.
+    const gpuPercent =
+      readings?.gpuPercent ?? Math.max(0, Math.min(100, Math.round(Number(probe.getGpuPercent() ?? lastGpuPercent) || 0)));
+    lastGpuPercent = gpuPercent;
+
+    const cpuPercent = readings?.cpuPercent ?? builtinCpuPercent;
+    const memoryPercent = readings?.memoryPercent ?? (totalMemory > 0 ? Math.round((usedMemory / totalMemory) * 100) : 0);
+    const pressure = Math.max(cpuPercent, memoryPercent, gpuPercent, diskPercent);
+    const snapshot: SystemSnapshot = {
+      available: true,
+      cpuPercent,
+      memoryPercent,
+      gpuPercent,
+      memoryUsedGb: readings?.memoryUsedGb ?? bytesToGb(usedMemory),
+      memoryTotalGb: readings?.memoryTotalGb ?? bytesToGb(totalMemory),
+      diskPercent,
+      disks: diskItems,
+      uptimeSeconds: Math.max(0, Math.round(os.uptime())),
+      coreCount,
+      state: getStateFromPressure(pressure),
+      updatedAt: Date.now(),
+      source: readings ? "argus" : "builtin"
+    };
+    if (readings?.cpuCelsius !== undefined) snapshot.cpuCelsius = readings.cpuCelsius;
+    if (readings?.cpuWatts !== undefined) snapshot.cpuWatts = readings.cpuWatts;
+    if (readings?.gpuCelsius !== undefined) snapshot.gpuCelsius = readings.gpuCelsius;
+    return snapshot;
+  }
+
+  async function poll() {
     if (pollInFlight) {
       return;
     }
 
     pollInFlight = true;
+    const pollGeneration = generation;
 
     try {
-      const nextCpuSample = readCpuSample();
-      const cpuPercent = calculateCpuUsage(previousCpuSample, nextCpuSample);
-      previousCpuSample = nextCpuSample;
+      const readings = argusEnabled && argus ? await argus.readOverview() : undefined;
+      if (pollGeneration !== generation) {
+        return;
+      }
+      setGpuNeeded(readings?.gpuPercent === undefined);
 
-      const totalMemory = os.totalmem();
-      const freeMemory = os.freemem();
-      const usedMemory = Math.max(0, totalMemory - freeMemory);
-      const memoryPercent = totalMemory > 0 ? Math.round((usedMemory / totalMemory) * 100) : 0;
-
-      const diskItems = normalizeDiskItems(probe.getDiskItems());
-      const gpuPercent = Math.max(0, Math.min(100, Math.round(Number(probe.getGpuPercent()) || 0)));
-
-      const primaryDisk = diskItems[0];
-      const diskPercent = primaryDisk?.usedPercent || 0;
-      const pressure = Math.max(cpuPercent, memoryPercent, gpuPercent, diskPercent);
-      const snapshot: SystemSnapshot = {
-        available: true,
-        cpuPercent,
-        memoryPercent,
-        gpuPercent,
-        memoryUsedGb: bytesToGb(usedMemory),
-        memoryTotalGb: bytesToGb(totalMemory),
-        diskPercent,
-        disks: diskItems,
-        uptimeSeconds: Math.max(0, Math.round(os.uptime())),
-        coreCount,
-        state: getStateFromPressure(pressure),
-        updatedAt: Date.now()
-      };
+      const snapshot = buildSnapshot(readings);
       const payload = JSON.stringify({ ...snapshot, updatedAt: 0 });
 
       if (payload !== lastPayload) {
@@ -161,6 +202,7 @@ function createSystemMonitor(options: SystemMonitorOptions = {}) {
       }
     } catch (error) {
       logStartup("system-monitor-error", errorMessage(error));
+      lastPayload = "";
       emitSnapshot({
         available: false,
         cpuPercent: 0,
@@ -176,7 +218,10 @@ function createSystemMonitor(options: SystemMonitorOptions = {}) {
         updatedAt: Date.now()
       });
     } finally {
-      pollInFlight = false;
+      // A poll that outlived stop() must not clear a newer poll's flag.
+      if (pollGeneration === generation) {
+        pollInFlight = false;
+      }
     }
   }
 
@@ -186,8 +231,12 @@ function createSystemMonitor(options: SystemMonitorOptions = {}) {
     }
 
     probe.start();
-    poll();
-    timer = setInterval(poll, SYSTEM_MONITOR_INTERVAL_MS);
+    gpuNeeded = true;
+    if (argusEnabled) {
+      argus?.start();
+    }
+    void poll();
+    timer = setInterval(() => void poll(), SYSTEM_MONITOR_INTERVAL_MS);
   }
 
   function stop() {
@@ -196,13 +245,35 @@ function createSystemMonitor(options: SystemMonitorOptions = {}) {
       timer = undefined;
     }
 
+    generation += 1;
+    pollInFlight = false;
+    argus?.stop();
     probe.stop();
+  }
+
+  // Switch between the built-in readings and Argus; takes effect on the next poll.
+  function setArgusEnabled(enabled: boolean) {
+    if (enabled === argusEnabled || !argus) {
+      return;
+    }
+    argusEnabled = enabled;
+    logStartup("system-source", { source: enabled ? "argus" : "builtin" });
+    if (!timer) {
+      return;
+    }
+    if (enabled) {
+      argus.start();
+    } else {
+      argus.stop();
+      setGpuNeeded(true);
+    }
   }
 
   return {
     start,
     stop,
-    poll
+    poll,
+    setArgusEnabled
   };
 }
 

@@ -32,6 +32,7 @@ interface IslandIpcHandlerOptions {
   applyStartupEnabled?: (enabled: boolean) => unknown;
   applyAgentMonitorEnabled?: (enabled: boolean) => unknown;
   applyAgentWebhookEnabled?: (enabled: boolean) => unknown;
+  applySystemArgusEnabled?: (enabled: boolean) => unknown;
   setMainInteracting?: (interacting: boolean) => unknown;
   setSystemInteracting?: (interacting: boolean) => unknown;
   controlMedia?: (action: MediaControlAction) => Awaitable<MediaControlResult>;
@@ -61,7 +62,8 @@ function registerIslandIpcHandlers(options: IslandIpcHandlerOptions) {
       keyboardLockHintsEnabled: true,
       startupEnabled: false,
       agentMonitorEnabled: true,
-      agentWebhookEnabled: false
+      agentWebhookEnabled: false,
+      systemArgusEnabled: false
     }));
   const onMainRendererReady = options.onMainRendererReady || (() => {});
   const onSystemRendererReady = options.onSystemRendererReady || (() => {});
@@ -149,6 +151,14 @@ function registerIslandIpcHandlers(options: IslandIpcHandlerOptions) {
     }
 
     return options.applyAgentWebhookEnabled?.(Boolean(enabled));
+  });
+
+  ipcMain.handle(IPC_CHANNELS.setSystemArgus, (event, enabled: unknown) => {
+    if (!assertMainFrameSender(event)) {
+      return getUiSettings().systemArgusEnabled;
+    }
+
+    return options.applySystemArgusEnabled?.(Boolean(enabled));
   });
 
   ipcMain.handle(IPC_CHANNELS.setInteracting, (event, interacting) => {

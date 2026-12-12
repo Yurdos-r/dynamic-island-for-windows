@@ -11,6 +11,7 @@ export interface RendererEventContext {
   startupEnabled: boolean;
   readonly agentMonitorEnabled: boolean;
   readonly agentWebhookEnabled: boolean;
+  readonly systemArgusEnabled: boolean;
   privacyState: PrivacySnapshot;
   systemMediaActive: boolean;
   clipboardSnapshot: ClipboardSnapshot;
@@ -35,6 +36,7 @@ export interface RendererEventContext {
   setStartupEnabled(enabled: boolean): void;
   setAgentMonitorEnabled(enabled: boolean): void;
   setAgentWebhookEnabled(enabled: boolean): void;
+  setSystemArgusEnabled(enabled: boolean): void;
   closeSettings(): void;
   closeSystemCard(): void;
   openAgentsCard(): void;

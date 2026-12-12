@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Optional Argus data source for the system monitor (设置 → 系统 → 使用 Argus 数据, off by default). While on and
+  the monitor runs, the app keeps one `argus.exe --mcp` process and asks its `get_overview` tool once a second
+  (about 1 ms a call, since Argus already samples). CPU, memory and GPU come from Argus, and the card footer shows
+  CPU power or temperature and GPU temperature; the helper's GPU sampling pauses meanwhile. Disks stay on the
+  built-in reading, since Argus has no per-volume free space. Any failure (not installed or not running, a
+  timeout, a stale sample) falls back to the built-in readings for that second.
+
+### Changed
+
+- The agent card background is nearly opaque, so windows behind it no longer show through the rows.
+- 设置 → 系统 drops its footnote and uses slightly tighter rows to fit the new toggle.
+- `npm run dev` no longer crashes when Electron locks a file in `.tmp/`: Vite's watcher skips it.
+
 ## 0.2.1 - 2026-12-11
 
 ### Added

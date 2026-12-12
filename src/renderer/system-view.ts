@@ -27,6 +27,11 @@ export interface SystemSnapshot {
   coreCount: number;
   state: "ok" | "warn" | "critical" | "unknown";
   updatedAt: number;
+  /** "argus" while CPU, memory and GPU come from Argus. */
+  source?: "builtin" | "argus";
+  cpuCelsius?: number;
+  cpuWatts?: number;
+  gpuCelsius?: number;
 }
 
 const TILE_COUNT = 24;
@@ -116,6 +121,30 @@ function formatUptime(totalSeconds: number) {
   }
 
   return `${minutes}m`;
+}
+
+function optionalNumber(value: unknown) {
+  const number = Number(value);
+  return value !== undefined && value !== null && Number.isFinite(number) ? Math.round(number) : undefined;
+}
+
+// Bottom-right of the card: the core count, or with Argus the readings only it
+// has (CPU temperature or power, GPU temperature).
+export function formatSystemFooterDetail(snapshot: SystemSnapshot) {
+  if (snapshot.source !== "argus") {
+    return `${snapshot.coreCount} cores`;
+  }
+
+  const parts = ["Argus"];
+  if (snapshot.cpuCelsius !== undefined) {
+    parts.push(`CPU ${snapshot.cpuCelsius}°C`);
+  } else if (snapshot.cpuWatts !== undefined) {
+    parts.push(`CPU ${snapshot.cpuWatts} W`);
+  }
+  if (snapshot.gpuCelsius !== undefined) {
+    parts.push(`GPU ${snapshot.gpuCelsius}°C`);
+  }
+  return parts.join(" · ");
 }
 
 function formatGb(value: number) {
@@ -293,7 +322,7 @@ export function renderSystemIcons(root: Element | Document | DocumentFragment) {
 }
 
 function normalizePartial(raw: Partial<SystemSnapshot> | undefined, fallbackUpdatedAt: number): SystemSnapshot {
-  return {
+  const snapshot: SystemSnapshot = {
     available: raw?.available !== false,
     cpuPercent: clampPercent(raw?.cpuPercent || 0),
     memoryPercent: clampPercent(raw?.memoryPercent || 0),
@@ -305,8 +334,16 @@ function normalizePartial(raw: Partial<SystemSnapshot> | undefined, fallbackUpda
     uptimeSeconds: Math.max(0, Math.round(Number(raw?.uptimeSeconds) || 0)),
     coreCount: Math.max(0, Math.round(Number(raw?.coreCount) || 0)),
     state: raw?.state || "unknown",
-    updatedAt: Number(raw?.updatedAt || fallbackUpdatedAt)
+    updatedAt: Number(raw?.updatedAt || fallbackUpdatedAt),
+    source: raw?.source === "argus" ? "argus" : "builtin"
   };
+  const cpuCelsius = optionalNumber(raw?.cpuCelsius);
+  const cpuWatts = optionalNumber(raw?.cpuWatts);
+  const gpuCelsius = optionalNumber(raw?.gpuCelsius);
+  if (cpuCelsius !== undefined) snapshot.cpuCelsius = cpuCelsius;
+  if (cpuWatts !== undefined) snapshot.cpuWatts = cpuWatts;
+  if (gpuCelsius !== undefined) snapshot.gpuCelsius = gpuCelsius;
+  return snapshot;
 }
 
 export function normalizeSystemSnapshot(raw: Partial<SystemSnapshot> | undefined): SystemSnapshot {
@@ -443,6 +480,6 @@ export function syncSystemView(root: ParentNode, snapshot: SystemSnapshot, optio
     snapshot.state === "critical" ? "高负载" : snapshot.state === "warn" ? "偏高" : snapshot.available ? "正常" : "不可用"
   );
   setText(root, "uptime", `运行 ${formatUptime(snapshot.uptimeSeconds)}`);
-  setText(root, "cores", `${snapshot.coreCount} cores`);
+  setText(root, "cores", formatSystemFooterDetail(snapshot));
   renderDisks(root, snapshot);
 }
