@@ -28,17 +28,21 @@
   pointer-events: none;
 }
 
+/* The card is mostly text, so it needs a near-opaque base: the window is
+   transparent and backdrop-filter cannot blur the desktop behind it, so a
+   see-through tint lets windows underneath bleed into the rows. Keep the
+   glass highlights on top so it still matches the other cards. */
 #app[data-mode="agents"] .island-shell {
   background:
-    linear-gradient(135deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.045) 42%, rgba(255, 255, 255, 0.1)),
-    rgba(8, 13, 22, 0.58);
-  border-color: rgba(255, 255, 255, 0.24);
+    linear-gradient(135deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.03) 42%, rgba(255, 255, 255, 0.07)),
+    rgba(9, 13, 21, 0.9);
+  border-color: rgba(255, 255, 255, 0.22);
 }
 
 #app[data-mode="agents"] .island-shell::before {
   background:
-    linear-gradient(135deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.035) 46%, rgba(255, 255, 255, 0.08)),
-    rgba(2, 6, 23, 0.22);
+    linear-gradient(135deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.02) 46%, rgba(255, 255, 255, 0.05)),
+    rgba(2, 6, 23, 0.4);
   opacity: 1;
 }
 
