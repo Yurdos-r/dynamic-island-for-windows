@@ -1,3 +1,4 @@
+import type { AgentMood } from "../agents/agent-format";
 import type { ClipboardItem, ClipboardSnapshot, PrivacySnapshot, SettingsPage, TrackState } from "../state";
 
 export interface RendererEventContext {
@@ -12,6 +13,7 @@ export interface RendererEventContext {
   readonly agentMonitorEnabled: boolean;
   readonly agentWebhookEnabled: boolean;
   readonly systemArgusEnabled: boolean;
+  readonly clawdTab: AgentMood;
   privacyState: PrivacySnapshot;
   systemMediaActive: boolean;
   clipboardSnapshot: ClipboardSnapshot;
@@ -37,6 +39,8 @@ export interface RendererEventContext {
   setAgentMonitorEnabled(enabled: boolean): void;
   setAgentWebhookEnabled(enabled: boolean): void;
   setSystemArgusEnabled(enabled: boolean): void;
+  setClawdTab(mood: AgentMood): void;
+  setClawdClip(mood: AgentMood, clipId: string): void;
   closeSettings(): void;
   closeSystemCard(): void;
   openAgentsCard(): void;

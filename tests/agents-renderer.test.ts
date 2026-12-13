@@ -6,9 +6,22 @@ import {
   agentsSourcesLine,
   agentTitle,
   formatAgentDuration,
+  agentMood,
   localizeAgentAction,
   summarizeAgents
 } from "../src/renderer/app/agents/agent-format";
+import {
+  AGENT_ICONS,
+  CLAWD_CATALOG,
+  CLAWD_MOODS,
+  DEFAULT_CLAWD_WORK,
+  clawdCellPx,
+  clawdClipFor,
+  clawdClipsFor,
+  clawdSize,
+  normalizeClawdWork
+} from "../src/renderer/app/agents/agent-icons";
+import { AGENT_KINDS } from "../src/shared/contracts";
 import { getAvailableCardModesForState, isCardMode, resolveRendererModeForMediaState } from "../src/renderer/app/controllers/mode-controller";
 import type { AgentSession, AgentsSnapshot } from "../src/shared/contracts";
 
@@ -89,6 +102,16 @@ describe("agent capsule summary", () => {
     expect(summary).toMatchObject({ kind: "done", status: "error", secondary: "已中断", live: false, durationMs: 15_000 });
   });
 
+  it("gives Clawd a mood: thinking or working, waiting first when several run", () => {
+    expect(agentMood(agent({ action: "Thinking" }))).toBe("thinking");
+    expect(agentMood(agent({ action: "Writing" }))).toBe("thinking");
+    expect(agentMood(agent({ action: "Bash · npm test" }))).toBe("running");
+    expect(agentMood(agent({ status: "waiting" }))).toBe("waiting");
+    expect(summarizeAgents(snapshot([agent({})])).mood).toBe("thinking");
+    expect(summarizeAgents(snapshot([agent({ action: "Edit" }), agent({ id: "x:2", status: "waiting" })])).mood).toBe("waiting");
+    expect(summarizeAgents(snapshot([agent({ status: "error", finishedAt: 1 })])).mood).toBe("error");
+  });
+
   it("builds the header, footer and a list key that ignores time", () => {
     const list = snapshot([agent({}), agent({ id: "x:2", status: "waiting" }), agent({ id: "x:3", status: "done", finishedAt: 1 })]);
     expect(agentsHeaderSubtitle(list)).toBe("1 个运行中 · 1 个等你确认 · 1 个刚结束");
@@ -112,5 +135,56 @@ describe("agents card mode", () => {
   it("is a card that media state does not override", () => {
     expect(isCardMode("agents")).toBe(true);
     expect(resolveRendererModeForMediaState("agents", { privacyActive: false, systemMediaActive: false })).toBe("agents");
+  });
+});
+
+describe("agent icons and Clawd", () => {
+  it("has an icon for every agent kind and 4-6 clips for every mood", () => {
+    for (const kind of AGENT_KINDS) {
+      expect(AGENT_ICONS[kind].background).toMatch(/^#/);
+    }
+    expect(CLAWD_CATALOG).toHaveLength(25);
+    expect(new Set(CLAWD_CATALOG.map((clip) => clip.id)).size).toBe(25);
+    for (const mood of CLAWD_MOODS) {
+      const clips = clawdClipsFor(mood);
+      expect(clips.length).toBeGreaterThanOrEqual(4);
+      expect(clips.length).toBeLessThanOrEqual(6);
+      expect(clips.map((clip) => clip.id)).toContain(DEFAULT_CLAWD_WORK[mood]);
+    }
+  });
+
+  it("plays the chosen clip, falling back to the default for an unknown or wrong-state id", () => {
+    expect(clawdClipFor("running", { running: "wrench" }).id).toBe("wrench");
+    expect(clawdClipFor("running", { running: "victory" }).id).toBe("laptop");
+    expect(clawdClipFor("waiting", { waiting: "nope" }).id).toBe("hourglass");
+    expect(clawdClipFor("done").id).toBe("happy_skip");
+  });
+
+  it("normalizes a stored set", () => {
+    expect(normalizeClawdWork(undefined)).toEqual(DEFAULT_CLAWD_WORK);
+    expect(normalizeClawdWork("junk")).toEqual(DEFAULT_CLAWD_WORK);
+    expect(normalizeClawdWork({ done: "lgtm", error: "sob", running: 5, thinking: "lgtm", extra: "x" })).toEqual({
+      ...DEFAULT_CLAWD_WORK,
+      done: "lgtm",
+      error: "sob"
+    });
+  });
+
+  it("maps each art pixel to whole screen pixels", () => {
+    for (const ratio of [1, 1.25, 1.5, 1.75, 2, 2.5]) {
+      const devicePixels = clawdCellPx(ratio) * ratio;
+      expect(Math.abs(devicePixels - Math.round(devicePixels))).toBeLessThan(1e-9);
+      expect(devicePixels).toBeGreaterThanOrEqual(1);
+    }
+    expect(clawdCellPx(1)).toBe(1);
+    expect(clawdCellPx(1.5)).toBeCloseTo(2 / 1.5);
+    expect(clawdCellPx(Number.NaN)).toBe(1);
+  });
+
+  it("caps the box so tall clips fit the capsule", () => {
+    const size = clawdSize(clawdClipFor("running"), 1.5);
+    expect(size.height).toBeCloseTo(34 * (2 / 1.5));
+    expect(size.boxHeight).toBe(32);
+    expect(clawdSize(clawdClipFor("done"), 1).boxHeight).toBe(23);
   });
 });

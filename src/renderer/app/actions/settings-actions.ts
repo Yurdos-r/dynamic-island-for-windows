@@ -9,7 +9,10 @@ import {
   readStoredGlassIntensityValue,
   readStoredGlassStyleValue
 } from "../controllers/settings-controller";
+import type { AgentMood } from "../agents/agent-format";
+import { CLAWD_MOODS, clawdClipFor, normalizeClawdWork, type ClawdWorkSet } from "../agents/agent-icons";
 import {
+  CLAWD_WORK_STORAGE_KEY,
   DEFAULT_GLASS_INTENSITY,
   DEFAULT_GLASS_STYLE,
   GLASS_INTENSITY_DISPLACE_SCALE,
@@ -33,6 +36,27 @@ export function readInitialGlassStyle(): GlassStyle {
 
 export function readInitialGlassIntensity(): GlassIntensity {
   return readStoredGlassIntensityValue(GLASS_INTENSITY_STORAGE_KEY, DEFAULT_GLASS_INTENSITY);
+}
+
+export function readInitialClawdWork(): ClawdWorkSet {
+  try {
+    const stored = window.localStorage.getItem(CLAWD_WORK_STORAGE_KEY);
+    return normalizeClawdWork(stored ? JSON.parse(stored) : undefined);
+  } catch {
+    return normalizeClawdWork(undefined);
+  }
+}
+
+function persistClawdWork(work: ClawdWorkSet) {
+  try {
+    window.localStorage.setItem(CLAWD_WORK_STORAGE_KEY, JSON.stringify(work));
+  } catch {
+    // Best effort only; the choice still applies for the current session.
+  }
+}
+
+export function isClawdMood(value: unknown): value is AgentMood {
+  return typeof value === "string" && (CLAWD_MOODS as readonly string[]).includes(value);
 }
 
 export function createSettingsActions(options: SettingsActionsOptions) {
@@ -230,6 +254,25 @@ export function createSettingsActions(options: SettingsActionsOptions) {
     queueSync();
   }
 
+  function setClawdTab(mood: AgentMood) {
+    if (mood === runtime.clawdTab) {
+      return;
+    }
+    runtime.clawdTab = mood;
+    queueSync();
+  }
+
+  // Ignores a clip that does not belong to the state (clawdClipFor falls back).
+  function setClawdClip(mood: AgentMood, clipId: string) {
+    const clip = clawdClipFor(mood, { [mood]: clipId });
+    if (clip.id !== clipId || runtime.clawdWork[mood] === clipId) {
+      return;
+    }
+    runtime.clawdWork = { ...runtime.clawdWork, [mood]: clipId };
+    persistClawdWork(runtime.clawdWork);
+    queueSync();
+  }
+
   function setSettingsPage(page: SettingsPage) {
     if (runtime.settingsPage === page) {
       return;
@@ -349,6 +392,8 @@ export function createSettingsActions(options: SettingsActionsOptions) {
     setSettingsPage,
     setStartupEnabled,
     setKeyboardLockHintsEnabled,
+    setClawdClip,
+    setClawdTab,
     setSystemArgusEnabled,
     setSystemMonitorEnabled
   };

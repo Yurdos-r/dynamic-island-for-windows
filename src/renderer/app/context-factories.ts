@@ -1,3 +1,4 @@
+import type { AgentMood } from "./agents/agent-format";
 import type { RendererEventContext } from "./event-binder";
 import type { RendererRuntimeState } from "./runtime-state";
 import type { ClipboardItem, ClipboardSnapshot, KeyboardLockHint, LyricLine, PrivacySnapshot, SettingsPage, TrackState } from "./state";
@@ -86,6 +87,8 @@ export function createViewSyncContext(options: ViewSyncContextOptions): ViewSync
     get agentMonitorEnabled() { return runtime.agentMonitorEnabled; },
     get agentWebhookEnabled() { return runtime.agentWebhookEnabled; },
     get systemArgusEnabled() { return runtime.systemArgusEnabled; },
+    get clawdWork() { return runtime.clawdWork; },
+    get clawdTab() { return runtime.clawdTab; },
     get agentsSnapshot() { return runtime.agentsSnapshot; },
     get keyboardLockHint() { return runtime.keyboardLockHint; },
     set keyboardLockHint(value: KeyboardLockHint | undefined) { runtime.keyboardLockHint = value; },
@@ -123,6 +126,8 @@ interface RendererEventActions {
   setAgentMonitorEnabled(enabled: boolean): void;
   setAgentWebhookEnabled(enabled: boolean): void;
   setSystemArgusEnabled(enabled: boolean): void;
+  setClawdTab(mood: AgentMood): void;
+  setClawdClip(mood: AgentMood, clipId: string): void;
   closeSettings(): void;
   closeSystemCard(): void;
   openAgentsCard(): void;
@@ -191,6 +196,8 @@ export function createRendererEventContext(options: RendererEventContextOptions)
     get agentMonitorEnabled() { return runtime.agentMonitorEnabled; },
     get agentWebhookEnabled() { return runtime.agentWebhookEnabled; },
     get systemArgusEnabled() { return runtime.systemArgusEnabled; },
+    get clawdWork() { return runtime.clawdWork; },
+    get clawdTab() { return runtime.clawdTab; },
     get privacyState() { return runtime.privacyState; },
     set privacyState(value: PrivacySnapshot) { runtime.privacyState = value; },
     get systemMediaActive() { return runtime.systemMediaActive; },

@@ -1,3 +1,4 @@
+import { CLAWD_MOOD_LABELS, CLAWD_MOODS } from "../agents/agent-icons";
 import { createElement, createIcon } from "../dom";
 import {
   GLASS_INTENSITY_OPTIONS,
@@ -44,13 +45,13 @@ export function buildSettingsLayer() {
   });
   settingsHub.append(hubHeader, hubNav);
 
-  // 二级页统一的返回标题栏构造器。
-  const buildSubHeader = (title: string) => {
+  // 二级页统一的返回标题栏构造器。backPage：返回到哪一页（默认设置中心）。
+  const buildSubHeader = (title: string, backPage = "hub") => {
     const header = createElement("header", { className: "settings-header settings-sub-header" });
     const back = createElement("button", {
       className: "settings-back",
-      attributes: { type: "button", "aria-label": "返回设置" },
-      dataset: { action: "settings-back" }
+      attributes: { type: "button", "aria-label": backPage === "hub" ? "返回设置" : "返回" },
+      dataset: { action: "settings-back", backPage }
     });
     back.append(createIcon("chevron-left", "返回"));
     header.append(back, createElement("div", { className: "settings-title", text: title }));
@@ -251,6 +252,21 @@ export function buildSettingsLayer() {
   // Four toggles fill the 324 px settings card, so this page has no hint line.
   monitorPage.append(buildSubHeader("系统"), monitorToggle, argusToggle, keyboardToggle, startupToggle);
 
+  // Agent 页里进入 Clawd 动作页的一行（样式同设置中心的导航项）。
+  const buildClawdEntry = () => {
+    const row = createElement("button", {
+      className: "settings-nav-item",
+      attributes: { type: "button", "aria-label": "Clawd 动作" },
+      dataset: { action: "settings-nav", page: "clawd" }
+    });
+    const copy = createElement("span", { className: "settings-nav-copy" });
+    copy.append(createElement("strong", { text: "Clawd 动作" }), createElement("small", { text: "胶囊里的小人，每个状态选一个动作" }));
+    const chevron = createElement("span", { className: "settings-nav-chevron", attributes: { "aria-hidden": "true" } });
+    chevron.append(createIcon("chevron-right", ""));
+    row.append(copy, chevron);
+    return row;
+  };
+
   // ——— 二级页：Agent（AI 编程助手监控） ———
   const agentsPage = createElement("section", {
     className: "settings-page settings-page-agents",
@@ -273,13 +289,43 @@ export function buildSettingsLayer() {
     buildSubHeader("Agent"),
     buildToggle("toggle-agent-monitor", "Agent 状态", "Claude Code / Codex / T3 / Antigravity / DeepSeek / ZCode"),
     buildToggle("toggle-agent-webhook", "接收 Hook 推送", "本机 127.0.0.1:47890，状态更新更及时"),
+    buildClawdEntry(),
     createElement("p", {
       className: "settings-toggle-hint",
       text: "只读取各 Agent 自己的日志与数据库，不修改任何配置。空闲胶囊会显示任务标题，录屏或共享屏幕时可在此关闭。"
     })
   );
 
-  settingsLayer.append(settingsHub, appearancePage, layoutPage, monitorPage, agentsPage);
+  // ——— 三级页：Clawd 动作（每个状态选一个动作；选项由 settings-sync 按需填充） ———
+  const clawdPage = createElement("section", {
+    className: "settings-page settings-page-clawd",
+    attributes: { "data-settings-view": "clawd", "aria-label": "Clawd 动作" }
+  });
+  const clawdTabs = createElement("div", {
+    className: "clawd-tabs",
+    attributes: { role: "tablist", "aria-label": "Agent 状态" }
+  });
+  CLAWD_MOODS.forEach((mood) => {
+    clawdTabs.append(
+      createElement("button", {
+        className: "clawd-tab",
+        text: CLAWD_MOOD_LABELS[mood],
+        attributes: { type: "button", role: "tab", "aria-selected": "false" },
+        dataset: { action: "clawd-tab", mood }
+      })
+    );
+  });
+  clawdPage.append(
+    buildSubHeader("Clawd 动作", "agents"),
+    clawdTabs,
+    createElement("div", { className: "clawd-grid", attributes: { role: "radiogroup", "aria-label": "Clawd 动作" } }),
+    createElement("p", {
+      className: "settings-toggle-hint clawd-credit",
+      text: "Clawd 像素动画：风花叶（khiqwq/clawd-400）· CC BY 4.0"
+    })
+  );
+
+  settingsLayer.append(settingsHub, appearancePage, layoutPage, monitorPage, agentsPage, clawdPage);
 
   // 顶部居中布局下，系统监控以独立卡片态嵌入主胶囊。
 

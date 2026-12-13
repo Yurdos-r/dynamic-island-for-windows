@@ -5,18 +5,17 @@ import type { AgentKind, AgentSession, AgentStatus, AgentsSnapshot } from "../..
 
 export interface AgentBrand {
   label: string;
-  /** Two-letter monogram shown in the badge (no vendor logos). */
-  mark: string;
+  /** Brand accent (the badge icons themselves live in agent-icons.ts). */
   color: string;
 }
 
 export const AGENT_BRANDS: Readonly<Record<AgentKind, AgentBrand>> = Object.freeze({
-  claude: { label: "Claude Code", mark: "CC", color: "#d97757" },
-  codex: { label: "Codex", mark: "CX", color: "#10a37f" },
-  t3: { label: "T3 Code", mark: "T3", color: "#a78bfa" },
-  antigravity: { label: "Antigravity", mark: "AG", color: "#4285f4" },
-  deepseek: { label: "DeepSeek", mark: "DS", color: "#4d6bfe" },
-  zcode: { label: "ZCode", mark: "ZC", color: "#f59e0b" }
+  claude: { label: "Claude Code", color: "#d97757" },
+  codex: { label: "Codex", color: "#e8e8ea" },
+  t3: { label: "T3 Code", color: "#a38bff" },
+  antigravity: { label: "Antigravity", color: "#5b9bff" },
+  deepseek: { label: "DeepSeek", color: "#4d6bfe" },
+  zcode: { label: "ZCode", color: "#2dd4bf" }
 });
 
 export const AGENT_STATUS_LABELS: Readonly<Record<AgentStatus, string>> = Object.freeze({
@@ -64,6 +63,16 @@ export function isAgentActive(agent: Pick<AgentSession, "status">) {
   return agent.status === "running" || agent.status === "waiting";
 }
 
+/** What Clawd acts out: the status, with a running agent split into working and thinking. */
+export type AgentMood = "running" | "thinking" | "waiting" | "done" | "error";
+
+export function agentMood(agent: Pick<AgentSession, "status" | "action">): AgentMood {
+  if (agent.status !== "running") {
+    return agent.status;
+  }
+  return /^(Thinking|Writing)\b/.test(agent.action.trim()) ? "thinking" : "running";
+}
+
 /** `m:ss` under an hour, `h:mm:ss` above; negative or unknown spans are 0:00. */
 export function formatAgentDuration(ms: number) {
   const total = Number.isFinite(ms) && ms > 0 ? Math.floor(ms / 1000) : 0;
@@ -99,6 +108,7 @@ export interface AgentCapsuleSummary {
   /** none: nothing to show; single/multi: active agents; done: only finished ones. */
   kind: "none" | "single" | "multi" | "done";
   status: AgentStatus;
+  mood: AgentMood;
   primary: string;
   secondary: string;
   /** Kinds of the agents shown as badges (at most 3, deduplicated, in list order). */
@@ -113,6 +123,7 @@ export interface AgentCapsuleSummary {
 const EMPTY_SUMMARY: AgentCapsuleSummary = {
   kind: "none",
   status: "done",
+  mood: "done",
   primary: "",
   secondary: "",
   badges: [],
@@ -139,6 +150,7 @@ export function summarizeAgents(snapshot: AgentsSnapshot | undefined): AgentCaps
     return {
       kind: "single",
       status: agent.status,
+      mood: agentMood(agent),
       primary: agentTitle(agent),
       secondary: localizeAgentAction(agent.action, agent.status),
       badges: [agent.kind],
@@ -154,6 +166,7 @@ export function summarizeAgents(snapshot: AgentsSnapshot | undefined): AgentCaps
     return {
       kind: "multi",
       status: waiting.length > 0 ? "waiting" : "running",
+      mood: waiting.length > 0 ? "waiting" : agentMood(lead),
       primary: `${active.length} 个 Agent`,
       secondary:
         waiting.length > 0
@@ -171,6 +184,7 @@ export function summarizeAgents(snapshot: AgentsSnapshot | undefined): AgentCaps
   return {
     kind: "done",
     status: latest.status,
+    mood: agentMood(latest),
     primary: agentTitle(latest),
     secondary: AGENT_STATUS_LABELS[latest.status],
     badges: [latest.kind],

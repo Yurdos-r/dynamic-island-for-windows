@@ -46,26 +46,33 @@
   opacity: 1;
 }
 
-/* Brand monogram (no vendor logos). */
+/* Brand icon of each agent (agent-icons.ts). */
 .agent-badge {
-  --agent-color: #94a3b8;
+  --agent-bg: #1c1c20;
   display: inline-grid;
   place-items: center;
   flex: 0 0 auto;
   width: 26px;
   height: 26px;
-  border-radius: 9px;
-  color: #fff;
-  background:
-    radial-gradient(circle at 30% 22%, rgba(255, 255, 255, 0.32), transparent 46%),
-    var(--agent-color);
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--agent-bg);
   box-shadow:
-    inset 0 0 0 1px rgba(255, 255, 255, 0.18),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.1),
     0 0 0 2px rgba(7, 10, 18, 0.9);
-  font-size: 10px;
-  font-weight: 880;
-  letter-spacing: 0;
-  line-height: 1;
+}
+
+.agent-badge-glyph {
+  display: block;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* T3 Code and DeepSeek ship full-bleed app icons. */
+.agent-badge[data-agent-kind="t3"] .agent-badge-glyph,
+.agent-badge[data-agent-kind="deepseek"] .agent-badge-glyph {
+  object-fit: cover;
 }
 
 /* ---------------------------------------------------------- capsule --- */
@@ -126,28 +133,30 @@
 /* Status light: green while running, amber when waiting on the user. No
    animation: the once-a-second time readout already shows it is live, and an
    infinite animation would keep the compositor busy for as long as an agent runs. */
-.agents-capsule-status {
+/* Clawd, bottom-anchored; clips taller than the box lose their top rows.
+   Sizes come from agent-icons.ts (whole screen pixels per art pixel). */
+.agents-capsule-clawd {
+  display: none;
   flex: 0 0 auto;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #34d399;
-  box-shadow: 0 0 8px rgba(52, 211, 153, 0.7);
+  align-self: center;
+  overflow: hidden;
+  position: relative;
 }
 
-.agents-capsule-layer[data-status="waiting"] .agents-capsule-status {
-  background: #fbbf24;
-  box-shadow: 0 0 9px rgba(251, 191, 36, 0.8);
+.agents-capsule-clawd img {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  max-width: none;
+  image-rendering: pixelated;
+  pointer-events: none;
+  user-select: none;
 }
 
-.agents-capsule-layer[data-status="done"] .agents-capsule-status {
-  background: #60a5fa;
-  box-shadow: none;
-}
-
-.agents-capsule-layer[data-status="error"] .agents-capsule-status {
-  background: #f87171;
-  box-shadow: none;
+/* Only rendered while the capsule shows: a hidden GIF would keep animating. */
+#app[data-idle-agents="true"][data-mode="idle"] .agents-capsule-clawd,
+#app[data-idle-agents="true"][data-mode="peek"] .agents-capsule-clawd {
+  display: block;
 }
 
 .agents-capsule-time {

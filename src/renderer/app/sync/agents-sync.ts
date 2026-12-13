@@ -1,7 +1,35 @@
 import { setDataset, setTextContent } from "../dom";
 import { agentsHeaderSubtitle, agentsListKey, agentsSourcesLine, formatAgentDuration, summarizeAgents } from "../agents/agent-format";
+import { clawdClipFor, clawdSize, type ClawdClip } from "../agents/agent-icons";
+import type { AgentMood } from "../agents/agent-format";
 import { createAgentBadge, createAgentRow } from "../views/agents-view";
 import type { ViewSyncContext } from "./view-sync-context";
+
+// Swaps Clawd's clip only when the clip or the display scale changes, so the
+// GIF is not restarted on every sync.
+function syncClawd(box: HTMLElement, mood: AgentMood, clip: ClawdClip) {
+  const ratio = window.devicePixelRatio || 1;
+  const key = `${clip.id}@${ratio}`;
+  if (box.dataset.renderKey === key) {
+    return;
+  }
+  box.dataset.renderKey = key;
+  box.dataset.mood = mood;
+  const size = clawdSize(clip, ratio);
+  box.title = clip.label;
+  box.style.width = `${size.width}px`;
+  box.style.height = `${size.boxHeight}px`;
+  let image = box.querySelector("img");
+  if (!image) {
+    image = document.createElement("img");
+    image.alt = "";
+    image.draggable = false;
+    box.append(image);
+  }
+  image.src = clip.src;
+  image.style.width = `${size.width}px`;
+  image.style.height = `${size.height}px`;
+}
 
 /** Rewrites every agent time readout; the clock calls this once a second. */
 export function updateAgentTimes(root: ParentNode, now: number) {
@@ -26,6 +54,10 @@ export function syncAgentsSurface(context: ViewSyncContext) {
     if (badges && badges.dataset.renderKey !== badgeKey) {
       badges.dataset.renderKey = badgeKey;
       badges.replaceChildren(...summary.badges.map(createAgentBadge));
+    }
+    const clawd = capsule.querySelector<HTMLElement>(".agents-capsule-clawd");
+    if (clawd && summary.kind !== "none") {
+      syncClawd(clawd, summary.mood, clawdClipFor(summary.mood, context.clawdWork));
     }
     const primary = capsule.querySelector(".agents-capsule-primary");
     const secondary = capsule.querySelector(".agents-capsule-secondary");

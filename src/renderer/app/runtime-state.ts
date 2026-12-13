@@ -1,3 +1,5 @@
+import type { AgentMood } from "./agents/agent-format";
+import type { ClawdWorkSet } from "./agents/agent-icons";
 import type { ClipboardItem, ClipboardSnapshot, KeyboardLockHint, LyricLine, PrivacySnapshot, SettingsPage, TrackState } from "./state";
 import { createDefaultTrack, createEmptyClipboardSnapshot, createEmptyPrivacySnapshot } from "./state";
 
@@ -17,6 +19,9 @@ export interface RendererRuntimeState {
   agentWebhookEnabled: boolean;
   systemArgusEnabled: boolean;
   agentsSnapshot: AgentsSnapshot;
+  clawdWork: ClawdWorkSet;
+  /** The state whose clips the Clawd settings page lists. */
+  clawdTab: AgentMood;
   keyboardLockHint: KeyboardLockHint | undefined;
   keyboardLockReturnMode: IslandMode;
   keyboardLockTimer: number | undefined;
@@ -76,6 +81,7 @@ export interface RendererRuntimeState {
 interface RendererRuntimeStateOptions {
   glassStyle: GlassStyle;
   glassIntensity: GlassIntensity;
+  clawdWork: ClawdWorkSet;
   systemSnapshot: SystemSnapshot;
   lastPlaybackSyncTime: number;
 }
@@ -97,6 +103,8 @@ export function createRendererRuntimeState(options: RendererRuntimeStateOptions)
     agentWebhookEnabled: false,
     systemArgusEnabled: false,
     agentsSnapshot: { available: false, agents: [], sources: [], updatedAt: 0 },
+    clawdWork: options.clawdWork,
+    clawdTab: "running",
     keyboardLockHint: undefined,
     keyboardLockReturnMode: "idle",
     keyboardLockTimer: undefined,

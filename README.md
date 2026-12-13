@@ -38,7 +38,7 @@ Windows x64 版本。
 - 隐私胶囊显示麦克风、摄像头和位置状态，并能合并展示多个同时使用的权限。
 - 剪贴板提示和剪贴板历史界面；已确认加入的历史会持久化，重启后恢复，删除和清空会同步保存。
 - 系统监控胶囊显示 CPU、内存、GPU、磁盘和运行时间。装了 Argus 任务管理器的话，可在 设置 → 系统 打开“使用 Argus 数据”，CPU、内存、GPU 改读 Argus，并显示 CPU 功耗或温度与 GPU 温度；Argus 没在运行时自动回到内置读数。
-- Agent 状态：空闲胶囊和 Agent 卡片实时显示本机 AI 编程助手（Claude Code、Codex、T3 Code、Antigravity、DeepSeek、ZCode）在做什么、是否在等你确认；只读读取各自的日志与数据库，零配置。见 [docs/agent-monitor.md](docs/agent-monitor.md)。
+- Agent 状态：空闲胶囊和 Agent 卡片实时显示本机 AI 编程助手（Claude Code、Codex、T3 Code、Antigravity、DeepSeek、ZCode）在做什么、是否在等你确认；只读读取各自的日志与数据库，零配置。徽章是各家自己的图标，胶囊里的 Clawd 像素小人会按状态做动作（打字、思考、等你、完成、出错），每个状态的动作可在 设置 → Agent → Clawd 动作 里换。见 [docs/agent-monitor.md](docs/agent-monitor.md)。
 - 设置中可调整玻璃样式、布局、系统监控显示、键盘锁定提示、Agent 状态和 Windows 开机自启动。
 - 托盘菜单支持显示动态岛、切换状态和退出应用。
 - Windows x64 安装包和便携 `.exe` 内置渲染资源、原生辅助程序 `island-helper.exe`（Rust，事件驱动，常驻内存约 3 MB）和本地桥接安全 token。
@@ -156,7 +156,7 @@ NetEase Cloud Music lyrics bridge:
 - Privacy capsule for microphone, camera, and location activity, including simultaneous permission summaries.
 - Clipboard prompt and clipboard history surface; confirmed history is restored after restart, while deleted and cleared entries stay removed.
 - System monitor capsule for CPU, memory, GPU, disk, and uptime data. With the Argus task manager installed, Settings → 系统 → "使用 Argus 数据" reads CPU, memory and GPU from Argus and adds CPU power or temperature and GPU temperature; it falls back to the built-in readings whenever Argus is not running.
-- Agent monitor: the idle capsule and an agent card show what the AI coding agents on this machine (Claude Code, Codex, T3 Code, Antigravity, DeepSeek, ZCode) are doing and whether one is waiting for you. Read-only, zero setup; see [docs/agent-monitor.md](docs/agent-monitor.md).
+- Agent monitor: the idle capsule and an agent card show what the AI coding agents on this machine (Claude Code, Codex, T3 Code, Antigravity, DeepSeek, ZCode) are doing and whether one is waiting for you. Read-only, zero setup. Badges show each tool's own icon, and Clawd, a pixel crab in the capsule, acts out the state; pick its clip per state in Settings → Agent → Clawd 动作. See [docs/agent-monitor.md](docs/agent-monitor.md).
 - Settings for glass style, layout, system monitor visibility, keyboard lock hints, the agent monitor, and Windows login auto-start.
 - Tray menu for showing the island, switching states, and quitting the app.
 - Windows x64 installer and portable `.exe` builds with bundled renderer assets and the native helper `island-helper.exe` (Rust, event-driven, about 3 MB resident).
@@ -221,3 +221,7 @@ Install:
 ## License
 
 MIT
+
+The agent badge icons come from [agent-island](https://github.com/Catabaka/agent-island) (MIT); each logo belongs to its vendor and only names its tool. The Clawd pixel animations in the agent capsule are by 风花叶 ([khiqwq/clawd-400](https://github.com/khiqwq/clawd-400)), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) and cropped by agent-island; see `src/renderer/assets/clawd/ATTRIBUTION.md`.
+
+Agent 徽章图标取自 agent-island（MIT），各商标归各自厂商所有，仅用于标明对应工具。Agent 胶囊里的 Clawd 像素动画作者是风花叶（khiqwq/clawd-400），按 CC BY 4.0 许可使用，由 agent-island 裁剪，详见 `src/renderer/assets/clawd/ATTRIBUTION.md`。

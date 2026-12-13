@@ -6,7 +6,7 @@ import {
   createViewSyncContext
 } from "./context-factories";
 import { createRendererActions, type RendererActions } from "./actions/renderer-actions";
-import { readInitialGlassIntensity, readInitialGlassStyle } from "./actions/settings-actions";
+import { readInitialClawdWork, readInitialGlassIntensity, readInitialGlassStyle } from "./actions/settings-actions";
 import { registerIslandApiListeners, registerRendererEvents } from "./event-binder";
 import { advancePlaybackClock, createPlaybackTicker } from "./playback-ticker";
 import { createAgentClock } from "./agents/agent-clock";
@@ -26,6 +26,7 @@ const app = appRoot;
 const runtime = createRendererRuntimeState({
   glassStyle: readInitialGlassStyle(),
   glassIntensity: readInitialGlassIntensity(),
+  clawdWork: readInitialClawdWork(),
   systemSnapshot: { ...EMPTY_SYSTEM_SNAPSHOT },
   lastPlaybackSyncTime: window.performance.now()
 });

@@ -11,8 +11,17 @@
   built-in reading, since Argus has no per-volume free space. Any failure (not installed or not running, a
   timeout, a stale sample) falls back to the built-in readings for that second.
 
+- Clawd, the pixel crab by 风花叶 (khiqwq/clawd-400, CC BY 4.0, as cropped by agent-island), replaces the status
+  dot in the agent capsule and acts out the state: typing, thinking, waiting (hourglass), done (happy skip) or error
+  (dizzy). The GIF is only rendered while the capsule shows; it costs about 0.2–0.4 % CPU then.
+- 设置 → Agent → Clawd 动作 picks Clawd's clip for each state from agent-island's 25 working clips (4–6 per
+  state), with animated previews that exist only while that page is open. The choice is kept in the renderer's
+  local storage, like the glass style.
+
 ### Changed
 
+- Agent badges show each tool's own icon (Claude, Codex, T3 Code, Antigravity, DeepSeek, ZCode, from agent-island)
+  instead of a two-letter monogram.
 - The agent card background is nearly opaque, so windows behind it no longer show through the rows.
 - 设置 → 系统 drops its footnote and uses slightly tighter rows to fit the new toggle.
 - `npm run dev` no longer crashes when Electron locks a file in `.tmp/`: Vite's watcher skips it.

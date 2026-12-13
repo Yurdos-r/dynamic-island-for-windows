@@ -1,3 +1,4 @@
+import { isClawdMood } from "../actions/settings-actions";
 import type { RendererEventContext } from "./event-context";
 
 function handleSettingsClick(
@@ -8,14 +9,30 @@ function handleSettingsClick(
 ) {
   if (action === "settings-nav") {
     const page = actionElement?.dataset.page;
-    if (page === "appearance" || page === "layout" || page === "monitor" || page === "agents") {
+    if (page === "appearance" || page === "layout" || page === "monitor" || page === "agents" || page === "clawd") {
       context.setSettingsPage(page);
     }
     return;
   }
 
   if (action === "settings-back") {
-    context.setSettingsPage("hub");
+    context.setSettingsPage(actionElement?.dataset.backPage === "agents" ? "agents" : "hub");
+    return;
+  }
+
+  if (action === "clawd-tab") {
+    const mood = actionElement?.dataset.mood;
+    if (isClawdMood(mood)) {
+      context.setClawdTab(mood);
+    }
+    return;
+  }
+
+  if (action === "set-clawd") {
+    const clipId = actionElement?.dataset.clip;
+    if (clipId) {
+      context.setClawdClip(context.clawdTab, clipId);
+    }
     return;
   }
 
@@ -81,7 +98,7 @@ function handleSettingsClick(
     if (context.settingsPage === "hub") {
       context.closeSettings();
     } else {
-      context.setSettingsPage("hub");
+      context.setSettingsPage(context.settingsPage === "clawd" ? "agents" : "hub");
     }
   }
 }

@@ -1,3 +1,5 @@
+import type { AgentMood } from "../agents/agent-format";
+import type { ClawdWorkSet } from "../agents/agent-icons";
 import type { ClipboardItem, ClipboardSnapshot, KeyboardLockHint, LyricLine, PrivacySnapshot, SettingsPage, TrackState } from "../state";
 
 export interface ViewSyncContext {
@@ -31,6 +33,8 @@ export interface ViewSyncContext {
   readonly agentMonitorEnabled: boolean;
   readonly agentWebhookEnabled: boolean;
   readonly systemArgusEnabled: boolean;
+  readonly clawdWork: ClawdWorkSet;
+  readonly clawdTab: AgentMood;
   readonly agentsSnapshot: AgentsSnapshot;
   keyboardLockHint: KeyboardLockHint | undefined;
   systemSnapshot: SystemSnapshot;

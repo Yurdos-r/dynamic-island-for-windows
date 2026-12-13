@@ -69,6 +69,8 @@ export const GLASS_INTENSITY_OPTIONS: ReadonlyArray<{ id: GlassIntensity; label:
 ];
 export const DEFAULT_GLASS_INTENSITY: GlassIntensity = "medium";
 export const GLASS_INTENSITY_STORAGE_KEY = "dynamic-island:glass-intensity";
+/** Which Clawd clip plays for each agent state (JSON, see agent-icons.ts). */
+export const CLAWD_WORK_STORAGE_KEY = "dynamic-island:clawd-work";
 export const GLASS_INTENSITY_DISPLACE_SCALE: Record<GlassIntensity, number> = {
   low: 28,
   medium: 62,
@@ -95,7 +97,8 @@ export const CAPSULE_APPEAR_TRANSITION_MS = 220;
 export const PRIORITY_TRANSITION_MEDIA_TO_PRIVACY = "media-to-privacy";
 export const PRIORITY_TRANSITION_PRIVACY_TO_MEDIA = "privacy-to-media";
 
-export type SettingsPage = "hub" | "appearance" | "layout" | "monitor" | "agents";
+/** "clawd" is a subpage of "agents" (not in the hub list). */
+export type SettingsPage = "hub" | "appearance" | "layout" | "monitor" | "agents" | "clawd";
 
 export interface AppState {
   mode: IslandMode;

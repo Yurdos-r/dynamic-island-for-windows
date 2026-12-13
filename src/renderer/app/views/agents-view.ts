@@ -8,17 +8,18 @@ import {
   isAgentActive,
   localizeAgentAction
 } from "../agents/agent-format";
+import { AGENT_ICONS, createAgentGlyph } from "../agents/agent-icons";
 import type { AgentKind, AgentSession } from "../../../shared/contracts";
 
 export function createAgentBadge(kind: AgentKind) {
   const brand = AGENT_BRANDS[kind];
   const badge = createElement("span", {
     className: "agent-badge",
-    text: brand.mark,
-    attributes: { title: brand.label, "aria-label": brand.label },
+    attributes: { role: "img", title: brand.label, "aria-label": brand.label },
     dataset: { agentKind: kind }
   });
-  badge.style.setProperty("--agent-color", brand.color);
+  badge.style.setProperty("--agent-bg", AGENT_ICONS[kind].background);
+  badge.append(createAgentGlyph(kind));
   return badge;
 }
 
@@ -51,7 +52,8 @@ export function buildAgentsCapsule() {
   capsule.append(
     createElement("span", { className: "agents-capsule-badges", attributes: { "aria-hidden": "true" } }),
     copy,
-    createElement("span", { className: "agents-capsule-status", attributes: { "aria-hidden": "true" } }),
+    // Clawd acts out the current state; syncAgentsSurface picks the clip.
+    createElement("span", { className: "agents-capsule-clawd", attributes: { "aria-hidden": "true" } }),
     createAgentTime("agents-capsule-time", 0, false, 0)
   );
   return capsule;
